@@ -1,0 +1,2742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Global Carbon Budget &amp; Emissions Data — Team 5 Interactive Story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #156e54;
+      --warning: #9a5b00;
+      --focus: #1f5fa8;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.5rem, 1.4rem + 4vw, 4.35rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --ink-rule-heavy: 2px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 16%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 16%, var(--background)) 60%);
+      --highlight-3: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-3) 16%, var(--background)) 60%);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow-x: clip;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.04;
+      max-width: 18ch;
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.35rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+      margin: var(--space-md) 0 0 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .prose + .prose { margin-top: var(--space-md); }
+
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+    .hl-3 {
+      background: var(--highlight-3);
+      color: var(--positive);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Team 5 Masthead */
+    .masthead {
+      border-top: var(--ink-rule-heavy);
+      border-bottom: var(--hairline);
+      padding: var(--space-lg) 0 var(--space-xl);
+    }
+
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .team-credits {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 0.25rem 0.55rem;
+      border-radius: var(--rounded-full);
+      font-weight: 500;
+    }
+
+    .tag-story {
+      background: color-mix(in srgb, var(--data-1) 12%, var(--background));
+      color: var(--tertiary);
+    }
+
+    /* Headline stats row */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-xl);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .stat-number {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+      display: block;
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      margin-top: var(--space-xs);
+      display: block;
+    }
+    .stat-delta.is-blue { color: var(--secondary); }
+    .stat-delta.is-green { color: var(--positive); }
+    .stat-delta.is-muted { color: var(--on-surface-variant); }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+      width: 100%;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar > span.is-blue { background: var(--data-2); }
+    .stat-bar > span.is-green { background: var(--data-3); }
+
+    /* Scene Navigation & 5-Minute Pacer Bar */
+    .nav-panel {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      border-bottom: var(--ink-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .nav-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .pacer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .pacer-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      padding: 0.35rem 0.65rem;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    .scene-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .scene-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+      text-align: left;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .scene-tab:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+
+    .scene-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .scene-tab-num {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+    .scene-tab.is-active .scene-tab-num {
+      color: var(--data-1);
+    }
+
+    .scene-tab-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      color: inherit;
+    }
+
+    .scene-tab-speaker {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+    }
+    .scene-tab.is-active .scene-tab-speaker {
+      color: var(--outline-variant);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 0.55rem 0.9rem;
+      min-height: 44px;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover { background: var(--surface-container); border-color: var(--on-surface); }
+    .btn:active { background: var(--surface-container-high); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 85%, var(--background));
+      border-color: var(--primary);
+    }
+
+    .btn-chip {
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-chip:hover {
+      border-color: var(--outline);
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+    }
+    .btn-chip[aria-pressed="true"],
+    .btn-chip.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Scene Sections */
+    .scene {
+      padding-top: var(--space-2xl);
+      border-top: var(--ink-rule-heavy);
+      display: grid;
+      gap: var(--space-xl);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .scene.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .scene-header {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .scene-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .scene-heading {
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      max-width: 28ch;
+    }
+
+    /* Asymmetrical layouts */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-layout-even {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .chart-block {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .chart-canvas {
+      width: 100%;
+      min-height: 320px;
+      position: relative;
+    }
+
+    .chart-canvas-tall {
+      width: 100%;
+      min-height: 370px;
+      position: relative;
+    }
+
+    .methods-box {
+      background: var(--surface-container-low);
+      border-left: 2px solid var(--on-surface);
+      padding: var(--space-md) var(--space-lg);
+      font-size: 0.95rem;
+    }
+
+    /* SVG chart typography */
+    .svg-tick {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .svg-label-story {
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--tertiary);
+    }
+    .svg-label-compare {
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--secondary);
+    }
+    .svg-label-green {
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--positive);
+    }
+    .svg-label-muted {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: 2 3;
+    }
+    .svg-baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+
+    /* Interactive Tooltip / Readout Banner */
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      min-height: 42px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--ink-rule);
+    }
+    td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline);
+      vertical-align: top;
+    }
+    th.num, td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    tr.is-clickable {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tr.is-clickable:hover {
+      background: var(--surface-container-low);
+    }
+    tr.is-highlighted {
+      background: color-mix(in srgb, var(--data-1) 8%, var(--background));
+    }
+
+    /* Scene 3 Kaya Controls */
+    .kaya-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .control-panel {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .slider-field {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .slider-label {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+
+    .slider-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--data-1);
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.45rem 0.6rem;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      text-align: right;
+    }
+
+    .kaya-equation {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .kaya-term {
+      padding: var(--space-xs) var(--space-sm);
+      border-top: 2px solid var(--on-surface);
+      display: grid;
+      gap: 2px;
+    }
+    .kaya-term.is-story { border-top-color: var(--data-1); }
+    .kaya-term.is-compare { border-top-color: var(--data-2); }
+
+    /* Scene 4 Chemistry & Abatement Simulator */
+    .reaction-stage {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .toggle-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .lever-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      text-align: left;
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .lever-btn:hover { border-color: var(--outline); }
+    .lever-btn[aria-pressed="true"] {
+      border-color: var(--data-1);
+      background: color-mix(in srgb, var(--data-1) 7%, var(--background));
+    }
+
+    /* Scene 5 Roadmap Timeline */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .pillar-card {
+      border-top: 2px solid var(--outline-variant);
+      padding-top: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+      cursor: pointer;
+      text-align: left;
+      background: transparent;
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+      padding-left: 0;
+      padding-right: 0;
+      min-height: 44px;
+    }
+    .pillar-card:hover {
+      border-top-color: var(--outline);
+    }
+    .pillar-card[aria-pressed="true"] {
+      border-top-color: var(--data-1);
+    }
+
+    .scene-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+    }
+
+    .sources-footer {
+      border-top: var(--ink-rule-heavy);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Container queries */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 520px) {
+      .slider-inputs { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 820px) {
+      .scene-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .split-layout,
+      .split-layout-even,
+      .kaya-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .pillar-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .scene-tabs {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .pillar-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .scene {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- MASTHEAD / HERO -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <div class="team-credits">
+          <span class="tag tag-story">TEAM 5 BRIEFING</span>
+          <span>Zeyad · Omar · Yassin</span>
+          <span aria-hidden="true">|</span>
+          <span>5-Minute Interactive Story &amp; Analytical Dashboard</span>
+        </div>
+        <div class="team-credits">
+          <span class="tag">GLOBAL CARBON BUDGET 2025</span>
+          <span class="tag">IPCC AR6 · IEA NZE</span>
+        </div>
+      </div>
+
+      <p class="kicker">Climate &amp; Energy Systems Decomposition</p>
+      <h1 class="display-title">Where Global Emissions Come From—and How They Bend by 2035</h1>
+      <p class="deck">
+        Fossil CO₂ reached a record 37.8 GtCO₂ in 2024 and edged higher in 2025, leaving roughly four years of current emissions inside the 1.5°C carbon budget. Tracing the budget across five scenes reveals which fuels, regions, industrial reactions, and policy levers actually drive the curve.
+      </p>
+
+      <div class="stat-row" aria-label="Headline Global Carbon Budget Indicators">
+        <div class="stat">
+          <span class="stat-label">2024 Fossil CO₂</span>
+          <span class="stat-number">37.8 GtCO₂</span>
+          <span class="stat-delta">+1.1% vs 2023 (10.3 GtC/yr)</span>
+          <div class="stat-bar" aria-hidden="true"><span style="width: 88%;"></span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">2025 Atmospheric CO₂</span>
+          <span class="stat-number">425.7 ppm</span>
+          <span class="stat-delta">+52% above pre-industrial</span>
+          <div class="stat-bar" aria-hidden="true"><span style="width: 76%;"></span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">2025 Total GHGs (EDGAR)</span>
+          <span class="stat-number">54.1 GtCO₂eq</span>
+          <span class="stat-delta is-blue">+0.7% yr-on-yr (excl. LULUCF)</span>
+          <div class="stat-bar" aria-hidden="true"><span class="is-blue" style="width: 92%;"></span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Remaining 1.5°C Budget</span>
+          <span class="stat-number">170 GtCO₂</span>
+          <span class="stat-delta is-green">~4 years at 2025 pace (from Jan 2026)</span>
+          <div class="stat-bar" aria-hidden="true"><span class="is-green" style="width: 16%;"></span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCENE NAVIGATION & 5-MINUTE PACER -->
+    <nav class="nav-panel" aria-label="Five-scene navigation and 5-minute presentation pacer">
+      <div class="nav-top">
+        <div>
+          <span class="kicker" style="margin-bottom: 2px;">Scene Navigation &amp; 5-Minute Pacer</span>
+          <p class="chart-sub" id="active-scene-summary" style="margin: 0;">
+            Scene 1 of 5 · Dominant Sources &amp; Sector Breakdown (1:00 target)
+          </p>
+        </div>
+        <div class="pacer-controls">
+          <span class="pacer-readout" id="timer-display" aria-live="polite">00:00 / 05:00</span>
+          <button type="button" class="btn btn-primary" id="btn-timer-toggle" onclick="togglePresentationTimer()">
+            <i data-lucide="play" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span id="timer-btn-text">Start 5-Min Timer</span>
+          </button>
+          <button type="button" class="btn" onclick="resetPresentationTimer()">
+            <i data-lucide="rotate-ccw" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="scene-tabs" role="tablist" aria-label="Jump to story scene">
+        <button type="button" class="scene-tab is-active" id="tab-scene-1" onclick="jumpToScene(1)">
+          <span class="scene-tab-num">01 · 0:00–1:00</span>
+          <span class="scene-tab-title">Sources &amp; Sectors</span>
+          <span class="scene-tab-speaker">Zeyad · Fuel &amp; Sankey</span>
+        </button>
+        <button type="button" class="scene-tab" id="tab-scene-2" onclick="jumpToScene(2)">
+          <span class="scene-tab-num">02 · 1:00–2:00</span>
+          <span class="scene-tab-title">1990–2025 Shifts</span>
+          <span class="scene-tab-speaker">Zeyad · Trends &amp; Regions</span>
+        </button>
+        <button type="button" class="scene-tab" id="tab-scene-3" onclick="jumpToScene(3)">
+          <span class="scene-tab-num">03 · 2:00–3:00</span>
+          <span class="scene-tab-title">Carbon Intensity</span>
+          <span class="scene-tab-speaker">Omar · Kaya &amp; Decoupling</span>
+        </button>
+        <button type="button" class="scene-tab" id="tab-scene-4" onclick="jumpToScene(4)">
+          <span class="scene-tab-num">04 · 3:00–4:00</span>
+          <span class="scene-tab-title">Hard-to-Abate &amp; Gases</span>
+          <span class="scene-tab-speaker">Omar · Cement &amp; CH₄/N₂O</span>
+        </button>
+        <button type="button" class="scene-tab" id="tab-scene-5" onclick="jumpToScene(5)">
+          <span class="scene-tab-num">05 · 4:00–5:00</span>
+          <span class="scene-tab-title">2035 Roadmap</span>
+          <span class="scene-tab-speaker">Yassin · 4 Pillars &amp; CBAM</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="story-main" style="display: grid; gap: var(--space-3xl);">
+
+      <!-- =========================================================
+           SCENE 1: DOMINANT SOURCES & SECTOR BREAKDOWN
+           ========================================================= -->
+      <section class="scene is-visible" id="scene-1" data-scene="1" aria-labelledby="h-scene-1">
+        <div class="scene-header">
+          <div class="scene-meta-line">
+            <p class="kicker" style="margin: 0;">Scene 01 · Minute 0:00–1:00 · Lead: Zeyad</p>
+            <span class="tag">Energy = 76.7% of Direct GHGs</span>
+          </div>
+          <h2 class="scene-heading" id="h-scene-1">Energy drives three-quarters of emissions, and reallocating power makes industry the largest end-user</h2>
+        </div>
+
+        <div class="split-layout">
+          <div style="display: grid; gap: var(--space-md);">
+            <p class="prose">
+              Global emissions originate overwhelmingly from fossil fuel combustion: under direct sectoral accounting, energy generates <span class="hl-1">76.7% of total greenhouse gases</span>, led by electricity and heat generation at <span class="hl-1">33.6%</span>. Yet power stations do not burn fuel for their own sake—they supply factories, residential appliances, and urban buildings.
+            </p>
+            <p class="prose">
+              When electricity and heat emissions are reallocated to end-use demand, <span class="hl-2">industry and heavy manufacturing</span> surges from 18.4% direct to <strong>34.0%</strong> of the global footprint, while <span class="hl-2">buildings</span> jump from 6.3% to <strong>16.0%</strong>. Agriculture, forestry, and land use (AFOLU) holds steady at 22.0%.
+            </p>
+
+            <div class="chart-block">
+              <div class="chart-header">
+                <div>
+                  <h3 class="chart-title">2025 Anthropogenic CO₂ by Source</h3>
+                  <p class="chart-sub">GtCO₂/yr and share · Click any slice to inspect</p>
+                </div>
+              </div>
+              <div id="chart-fuel-pie" class="chart-canvas" style="min-height: 290px;"></div>
+              <div class="readout-strip" id="fuel-readout">
+                <span>Selected: <strong>Coal Combustion (15.2 GtCO₂ · 36.3%)</strong></span>
+                <span style="color: var(--tertiary);">+0.8% in 2025 · 6% above 2013 peak</span>
+              </div>
+              <p class="source">Source: Global Carbon Budget 2025; Sectoral Carbon Intensity Analysis (coal, oil, gas, E_LUC, process/cement).</p>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Direct vs. Reallocated Sector Flow</h3>
+                <p class="chart-sub">Share of global GHG emissions (%) · Toggle view or click a sector</p>
+              </div>
+              <div class="btn-row" role="group" aria-label="Sector visualization mode">
+                <button type="button" class="btn-chip is-selected" id="btn-sector-sankey" onclick="setSectorMode('sankey')">Flow Sankey</button>
+                <button type="button" class="btn-chip" id="btn-sector-bars" onclick="setSectorMode('bars')">Direct vs. Reallocated Bars</button>
+              </div>
+            </div>
+            <div id="chart-sector-flow" class="chart-canvas-tall" style="min-height: 410px;"></div>
+            <div class="readout-strip" id="sector-readout">
+              <span><strong>Electricity &amp; Heat (33.6%)</strong> powers end-use sectors</span>
+              <span style="color: var(--secondary);">Industry absorbs +15.6pp · Buildings +9.7pp</span>
+            </div>
+            <p class="source">Source: IPCC AR6 WGIII Ch. 2; US EPA &amp; WRI Climate Watch sectoral allocation.</p>
+          </div>
+        </div>
+
+        <div class="scene-footer-nav">
+          <span class="chart-sub">Key takeaway: Decarbonizing the grid cuts emissions across both Industry (34%) and Buildings (16%) simultaneously.</span>
+          <button type="button" class="btn" onclick="jumpToScene(2)">
+            <span>Next: Scene 02 — Structural Shifts</span>
+            <i data-lucide="arrow-right" style="width:16px;height:16px;" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SCENE 2: STRUCTURAL SHIFTS 1990–2025
+           ========================================================= -->
+      <section class="scene" id="scene-2" data-scene="2" aria-labelledby="h-scene-2">
+        <div class="scene-header">
+          <div class="scene-meta-line">
+            <p class="kicker" style="margin: 0;">Scene 02 · Minute 1:00–2:00 · Lead: Zeyad</p>
+            <span class="tag">Global CO₂ +58% Since 1990</span>
+          </div>
+          <h2 class="scene-heading" id="h-scene-2">Coal plateaued above its 2013 peak, natural gas doubled, and land-use emissions fell structurally</h2>
+        </div>
+
+        <p class="prose">
+          Between 1990 and 2025, energy-related CO₂ emissions rose nearly 58%. That expansion was driven first by a 4%-per-year surge in <span class="hl-1">coal emissions</span> during 2000–2010 and later by <span class="hl-2">natural gas</span>, which doubled from 4.0 to 8.0 GtCO₂ and grew +2.5% in 2024 alone. Meanwhile, <span class="hl-3">land-use change (E_LUC)</span> declined by roughly 0.73 GtCO₂ per decade as forest management improved—though tropical fires in 2023–2024 pushed Amazon and Southeast Asian sinks under severe stress.
+        </p>
+
+        <div class="split-layout-even">
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Fuel &amp; Land-Use Trajectories (1990–2025)</h3>
+                <p class="chart-sub">Annual CO₂ emissions (GtCO₂/yr) · Select focal vector</p>
+              </div>
+              <div class="btn-row" role="group" aria-label="Select focal trajectory">
+                <button type="button" class="btn-chip is-selected" data-fuel-focus="coal" onclick="setFuelTrajectoryFocus('coal')">Coal</button>
+                <button type="button" class="btn-chip" data-fuel-focus="gas" onclick="setFuelTrajectoryFocus('gas')">Natural Gas</button>
+                <button type="button" class="btn-chip" data-fuel-focus="eluc" onclick="setFuelTrajectoryFocus('eluc')">Land-Use (E_LUC)</button>
+                <button type="button" class="btn-chip" data-fuel-focus="eu27" onclick="setFuelTrajectoryFocus('eu27')">EU27 Fossil</button>
+              </div>
+            </div>
+            <div id="chart-shifts-line" class="chart-canvas" style="min-height: 340px;"></div>
+            <div class="readout-strip" id="shifts-readout">
+              <span><strong>Coal</strong>: 9.0 Gt (1990) → 13.8 Gt (2010) → 15.2 Gt (2025)</span>
+              <span style="color: var(--tertiary);">Plateauing +0.8%/yr · 6% above 2013 peak</span>
+            </div>
+            <p class="source">Source: Global Carbon Budget 2025; IEA Global Energy Review 2025.</p>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Regional Divergence: Share vs. 2015–2025 Pace</h3>
+                <p class="chart-sub">Share of global fossil CO₂ (%) &amp; 10-yr avg vs. 2025 projection</p>
+              </div>
+              <div class="btn-row" role="group" aria-label="Regional metric view">
+                <button type="button" class="btn-chip is-selected" id="btn-reg-rates" onclick="setRegionalMetric('rates')">10-Yr Trend vs. 2025</button>
+                <button type="button" class="btn-chip" id="btn-reg-share" onclick="setRegionalMetric('share')">2025 Global Share</button>
+              </div>
+            </div>
+            <div id="chart-regional-div" class="chart-canvas" style="min-height: 340px;"></div>
+            <div class="readout-strip" id="regional-readout">
+              <span>China (31.8% share) slowed to +0.4% in 2025; USA (+1.9%) &amp; EU (+0.4%) saw cold-weather rebounds</span>
+            </div>
+            <p class="source">Source: Global Carbon Budget 2025 (Friedlingstein et al.); Tyndall Centre; EDGAR 2026.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Region / Vector</th>
+                <th class="num">2025 Global Share</th>
+                <th class="num">2015–2024 Avg Rate</th>
+                <th class="num">2025 Projected Δ</th>
+                <th>Structural Driver</th>
+              </tr>
+            </thead>
+            <tbody id="regional-table-body">
+              <tr class="is-clickable is-highlighted" onclick="highlightRegionRow('China')">
+                <td><strong>China</strong></td>
+                <td class="num">31.8%</td>
+                <td class="num">+2.5% / yr</td>
+                <td class="num">+0.4%</td>
+                <td>Slowed from +7.5%/yr (2004–2013); rapid solar/wind scaling offsetting power load</td>
+              </tr>
+              <tr class="is-clickable" onclick="highlightRegionRow('United States')">
+                <td><strong>United States</strong></td>
+                <td class="num">12.9%</td>
+                <td class="num">−1.2% / yr</td>
+                <td class="num">+1.9%</td>
+                <td>Long-term coal-to-gas &amp; efficiency decline; temporary 2025 colder-weather rebound</td>
+              </tr>
+              <tr class="is-clickable" onclick="highlightRegionRow('India')">
+                <td><strong>India</strong></td>
+                <td class="num">8.2%</td>
+                <td class="num">+3.6% / yr</td>
+                <td class="num">+1.4%</td>
+                <td>Fast economic growth; 2025 early monsoon + renewables tempered coal demand</td>
+              </tr>
+              <tr class="is-clickable" onclick="highlightRegionRow('EU27')">
+                <td><strong>EU27</strong></td>
+                <td class="num">6.3%</td>
+                <td class="num">−2.5% / yr</td>
+                <td class="num">+0.4%</td>
+                <td>2.4 GtCO₂ total (−35.6% vs 1990) via ETS carbon pricing and renewables</td>
+              </tr>
+              <tr class="is-clickable" onclick="highlightRegionRow('Japan')">
+                <td><strong>Japan</strong></td>
+                <td class="num">2.5%</td>
+                <td class="num">Declining</td>
+                <td class="num">−2.2%</td>
+                <td>Continued nuclear restarts, efficiency, and renewable deployment</td>
+              </tr>
+              <tr class="is-clickable" onclick="highlightRegionRow('Aviation')">
+                <td><strong>Int'l Aviation</strong></td>
+                <td class="num">~2.5%</td>
+                <td class="num">Rebounding</td>
+                <td class="num">+6.8%</td>
+                <td>Exceeds pre-COVID demand while international shipping remains flat</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="scene-footer-nav">
+          <button type="button" class="btn" onclick="jumpToScene(1)">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Back: Scene 01</span>
+          </button>
+          <button type="button" class="btn" onclick="jumpToScene(3)">
+            <span>Next: Scene 03 — Drivers of Carbon Intensity</span>
+            <i data-lucide="arrow-right" style="width:16px;height:16px;" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SCENE 3: DRIVERS OF CARBON INTENSITY
+           ========================================================= -->
+      <section class="scene" id="scene-3" data-scene="3" aria-labelledby="h-scene-3">
+        <div class="scene-header">
+          <div class="scene-meta-line">
+            <p class="kicker" style="margin: 0;">Scene 03 · Minute 2:00–3:00 · Lead: Omar</p>
+            <span class="tag">Kaya Identity · Capital Stock · Decoupling</span>
+          </div>
+          <h2 class="scene-heading" id="h-scene-3">Energy and carbon intensity are the only levers responsive enough to offset rising GDP</h2>
+        </div>
+
+        <p class="prose">
+          Introduced by Yoichi Kaya in 1990, the <strong>Kaya Identity</strong> decomposes CO₂ emissions into four measurable drivers: Population (<em>A</em>), GDP per capita (<em>B</em>), Energy Intensity of GDP (<em>C = Energy / GDP</em>), and Carbon Intensity of energy supply (<em>D = CO₂ / Energy</em>). Because demographics and rising living standards push emissions upward, climate policy hinges on bending <em>C</em> and <em>D</em> faster than economic output expands.
+        </p>
+
+        <!-- Interactive Kaya Identity Decomposition -->
+        <div class="kaya-grid card-wrapper">
+          <div class="control-panel">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm);">
+              <h3 class="chart-title">Interactive Kaya Simulator</h3>
+              <span class="chart-sub" style="margin: 0;">Base: 2020 Global Values</span>
+            </div>
+
+            <div class="btn-row" role="group" aria-label="Kaya scenario presets">
+              <button type="button" class="btn-chip is-selected" data-kaya-preset="baseline" onclick="applyKayaPreset('baseline')">2020 Baseline</button>
+              <button type="button" class="btn-chip" data-kaya-preset="growth2035" onclick="applyKayaPreset('growth2035')">2035 Unabated Growth</button>
+              <button type="button" class="btn-chip" data-kaya-preset="eu27" onclick="applyKayaPreset('eu27')">EU27 Intensity</button>
+              <button type="button" class="btn-chip" data-kaya-preset="nze2035" onclick="applyKayaPreset('nze2035')">2035 Net-Zero Path</button>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="slider-label" for="kaya-pop-num">A · Population (Billions)</label>
+                <span class="chart-sub" style="margin:0;">2020: 7.82B (7,821M)</span>
+              </div>
+              <div class="slider-inputs">
+                <input type="range" id="kaya-pop-slider" min="6.0" max="10.5" step="0.05" value="7.82" oninput="syncKayaFromSlider('pop', this.value)">
+                <input type="number" id="kaya-pop-num" min="6.0" max="10.5" step="0.05" value="7.82" oninput="syncKayaFromNumber('pop', this.value)">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="slider-label" for="kaya-gdp-num">B · GDP per Capita ($k / person)</label>
+                <span class="chart-sub" style="margin:0;">2020: $18.0k</span>
+              </div>
+              <div class="slider-inputs">
+                <input type="range" id="kaya-gdp-slider" min="10.0" max="36.0" step="0.5" value="18.0" oninput="syncKayaFromSlider('gdp', this.value)">
+                <input type="number" id="kaya-gdp-num" min="10.0" max="36.0" step="0.5" value="18.0" oninput="syncKayaFromNumber('gdp', this.value)">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="slider-label" for="kaya-ei-num">C · Energy Intensity (MJ / $ GDP)</label>
+                <span class="chart-sub" style="margin:0; color: var(--secondary);">Efficiency Lever</span>
+              </div>
+              <div class="slider-inputs">
+                <input type="range" id="kaya-ei-slider" min="1.5" max="6.0" step="0.05" value="4.15" oninput="syncKayaFromSlider('ei', this.value)">
+                <input type="number" id="kaya-ei-num" min="1.5" max="6.0" step="0.05" value="4.15" oninput="syncKayaFromNumber('ei', this.value)">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="slider-label" for="kaya-ci-num">D · Carbon Intensity (gCO₂ / MJ)</label>
+                <span class="chart-sub" style="margin:0; color: var(--tertiary);">Clean Supply Lever</span>
+              </div>
+              <div class="slider-inputs">
+                <input type="range" id="kaya-ci-slider" min="12.0" max="75.0" step="0.5" value="59.0" oninput="syncKayaFromSlider('ci', this.value)">
+                <input type="number" id="kaya-ci-num" min="12.0" max="75.0" step="0.5" value="59.0" oninput="syncKayaFromNumber('ci', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="kaya-equation" aria-live="polite">
+              <div class="kaya-term">
+                <span class="stat-label">Pop (A)</span>
+                <span class="figure-value" id="eq-a">7.82B</span>
+              </div>
+              <span aria-hidden="true">×</span>
+              <div class="kaya-term">
+                <span class="stat-label">GDP/cap (B)</span>
+                <span class="figure-value" id="eq-b">$18.0k</span>
+              </div>
+              <span aria-hidden="true">×</span>
+              <div class="kaya-term is-compare">
+                <span class="stat-label">Energy/GDP (C)</span>
+                <span class="figure-value" id="eq-c" style="color: var(--secondary);">4.15 MJ/$</span>
+              </div>
+              <span aria-hidden="true">×</span>
+              <div class="kaya-term is-story">
+                <span class="stat-label">CO₂/Energy (D)</span>
+                <span class="figure-value" id="eq-d" style="color: var(--tertiary);">59.0 g/MJ</span>
+              </div>
+              <span aria-hidden="true">=</span>
+              <div class="kaya-term is-story">
+                <span class="stat-label">Total CO₂</span>
+                <span class="figure-value" id="eq-total" style="font-size: 1.2rem; color: var(--tertiary);">34.5 Gt</span>
+              </div>
+            </div>
+
+            <div class="chart-header" style="margin-top: var(--space-sm);">
+              <div>
+                <h3 class="chart-title">Decomposed Driver Contributions vs. 2020 Baseline</h3>
+                <p class="chart-sub" id="kaya-sub">Total Energy En = A × B × C: 584 EJ · CI_GDP = C × D: 0.245 kgCO₂/$</p>
+              </div>
+            </div>
+            <div id="chart-kaya-bars" class="chart-canvas" style="min-height: 280px;"></div>
+            <p class="source">Source: Kaya (1990); Energy Institute Statistical Review 2024 (2020 global baseline A=7,821M, B=$18k).</p>
+          </div>
+        </div>
+
+        <!-- Capital Stock Age & Absolute Decoupling -->
+        <div class="split-layout-even">
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Absolute Economic Decoupling (1990–2025)</h3>
+                <p class="chart-sub">Indexed GDP vs. Fossil CO₂ (1990 = 100) · Select region</p>
+              </div>
+              <div class="btn-row" role="group" aria-label="Select decoupling region">
+                <button type="button" class="btn-chip is-selected" data-decouple="eu27" onclick="setDecouplingRegion('eu27')">EU27</button>
+                <button type="button" class="btn-chip" data-decouple="usa" onclick="setDecouplingRegion('usa')">USA</button>
+                <button type="button" class="btn-chip" data-decouple="china" onclick="setDecouplingRegion('china')">China</button>
+                <button type="button" class="btn-chip" data-decouple="india" onclick="setDecouplingRegion('india')">India</button>
+              </div>
+            </div>
+            <div id="chart-decoupling" class="chart-canvas" style="min-height: 310px;"></div>
+            <div class="readout-strip" id="decoupling-readout">
+              <span><strong>EU27 — Absolute Decoupling:</strong> Real GDP +68% while fossil CO₂ fell −35.6% (3.8 → 2.4 GtCO₂)</span>
+            </div>
+            <p class="source">Source: Global Carbon Budget 2024/2025; IPCC AR6 WGIII Ch. 2.</p>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Capital Stock Age &amp; Thermal Inertia</h3>
+                <p class="chart-sub">Why coal infrastructure locks in emissions trajectories</p>
+              </div>
+            </div>
+            <div id="chart-capital-age" class="chart-canvas" style="min-height: 310px;"></div>
+            <div class="methods-box">
+              <strong>Structural Lock-In:</strong> Emerging Asian economies built massive coal power and heavy industry fleets between 2000 and 2015—leaving young capital stock with decades of remaining asset life unless paired with early retirement finance (JETPs) or 90% CCS retrofits. By contrast, aging OECD coal plants are retiring rapidly under ETS carbon pricing and lower-cost renewables.
+            </div>
+            <p class="source">Source: Global Emissions Architecture &amp; Kaya Dynamics; IEA Net Zero Roadmap.</p>
+          </div>
+        </div>
+
+        <div class="scene-footer-nav">
+          <button type="button" class="btn" onclick="jumpToScene(2)">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Back: Scene 02</span>
+          </button>
+          <button type="button" class="btn" onclick="jumpToScene(4)">
+            <span>Next: Scene 04 — Hard-to-Abate &amp; Non-CO₂</span>
+            <i data-lucide="arrow-right" style="width:16px;height:16px;" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SCENE 4: HARD-TO-ABATE SECTORS & NON-CO2 GHGS
+           ========================================================= -->
+      <section class="scene" id="scene-4" data-scene="4" aria-labelledby="h-scene-4">
+        <div class="scene-header">
+          <div class="scene-meta-line">
+            <p class="kicker" style="margin: 0;">Scene 04 · Minute 3:00–4:00 · Lead: Omar</p>
+            <span class="tag">Process CO₂ &amp; Super-Pollutants</span>
+          </div>
+          <h2 class="scene-heading" id="h-scene-4">Clean electricity cannot stop limestone calcination or high-GWP biological gases</h2>
+        </div>
+
+        <div class="split-layout">
+          <div class="reaction-stage">
+            <div>
+              <h3 class="chart-title">Limestone Calcination &amp; Steel Reduction Chemistry</h3>
+              <p class="chart-sub">Cement = 1.60 GtCO₂ direct (4.2% of fossil CO₂; 7–8% incl. utilities)</p>
+            </div>
+
+            <div id="chart-calcination-svg" style="width: 100%; min-height: 230px;"></div>
+
+            <div>
+              <p class="kicker" style="margin-bottom: var(--space-xs);">Test Industrial Abatement Levers (Per Tonne Clinker)</p>
+              <div class="toggle-list">
+                <button type="button" class="lever-btn" id="lever-clinker" aria-pressed="false" onclick="toggleCementLever('clinker')">
+                  <span><strong>Alternative Binders &amp; Clinker Substitution</strong><br><span class="chart-sub">Cuts calcination volume by ~25%</span></span>
+                  <span class="figure-value" style="color: var(--positive);">−0.13 tCO₂</span>
+                </button>
+                <button type="button" class="lever-btn" id="lever-fuel" aria-pressed="false" onclick="toggleCementLever('fuel')">
+                  <span><strong>Kiln Fuel Switching (Biomass / Electrified Heat)</strong><br><span class="chart-sub">Replaces coal &amp; petcoke stationary combustion (~0.36 tCO₂)</span></span>
+                  <span class="figure-value" style="color: var(--secondary);">−0.28 tCO₂</span>
+                </button>
+                <button type="button" class="lever-btn" id="lever-ccs" aria-pressed="false" onclick="toggleCementLever('ccs')">
+                  <span><strong>Point-Source CCS (MEA Amine / Oxyfuel, 90% Capture)</strong><br><span class="chart-sub">Captures both chemical CaCO₃ CO₂ &amp; residual kiln flue</span></span>
+                  <span class="figure-value" style="color: var(--tertiary);">−90% remaining</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="readout-strip" id="cement-readout">
+              <span>Unabated Clinker + Kiln Fuel: <strong>0.88 tCO₂ / t clinker</strong> (0.52 process + 0.36 fuel)</span>
+              <span style="color: var(--tertiary);">0% abated</span>
+            </div>
+
+            <p class="prose" style="font-size: 0.95rem;">
+              Similarly, primary steelmaking uses coal as a chemical reductant in blast furnaces. Green hydrogen <strong>DRI-EAF</strong> replaces coking coal by splitting water with 50–100 MW electrolyzers (20,000–40,000 Nm³/hr H₂ for 1–2 Mt/yr DRI).
+            </p>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Non-CO₂ Super-Pollutants: Share vs. Warming Potency</h3>
+                <p class="chart-sub">100-Year Global Warming Potential (GWP₁₀₀) &amp; global GHG shares</p>
+              </div>
+              <div class="btn-row" role="group" aria-label="Super-pollutant metric">
+                <button type="button" class="btn-chip is-selected" id="btn-gas-share" onclick="setGasView('share')">Share of Global GHGs (%)</button>
+                <button type="button" class="btn-chip" id="btn-gas-gwp" onclick="setGasView('gwp')">GWP₁₀₀ Potency (× CO₂)</button>
+              </div>
+            </div>
+            <div id="chart-nonco2" class="chart-canvas" style="min-height: 300px;"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Gas Vector</th>
+                    <th class="num">Global GHG Share</th>
+                    <th class="num">GWP₁₀₀</th>
+                    <th>Primary Source &amp; Abatement</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong style="color: var(--tertiary);">Methane (CH₄)</strong></td>
+                    <td class="num">17.6–19.3%</td>
+                    <td class="num">28–30×</td>
+                    <td>Enteric fermentation (5.8%), landfills (1.9%), gas leaks; abated via 3-NOP feed additives, alternate rice wetting, LDAR leak repair</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color: var(--secondary);">Nitrous Oxide (N₂O)</strong></td>
+                    <td class="num">5.3%</td>
+                    <td class="num">273×</td>
+                    <td>Synthetic nitrogen fertilizers (4.1%), manure, nitric acid; abated via precision farming &amp; nitrification inhibitors</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color: var(--positive);">Fluorinated Gases</strong></td>
+                    <td class="num">3.3%</td>
+                    <td class="num">1,000–25,200×</td>
+                    <td>HVAC, refrigeration, switchgear (SF₆), microchips (NF₃); abated via HFO substitutes &amp; leak containment</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="source">Source: IPCC AR5/AR6; UNEP Global Methane Assessment; Sectoral Non-CO₂ Analysis.</p>
+          </div>
+        </div>
+
+        <div class="scene-footer-nav">
+          <button type="button" class="btn" onclick="jumpToScene(3)">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Back: Scene 03</span>
+          </button>
+          <button type="button" class="btn" onclick="jumpToScene(5)">
+            <span>Next: Scene 05 — 2035 Decarbonization Roadmap</span>
+            <i data-lucide="arrow-right" style="width:16px;height:16px;" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SCENE 5: TARGETED 2035 DECARBONIZATION ROADMAP
+           ========================================================= -->
+      <section class="scene" id="scene-5" data-scene="5" aria-labelledby="h-scene-5">
+        <div class="scene-header">
+          <div class="scene-meta-line">
+            <p class="kicker" style="margin: 0;">Scene 05 · Minute 4:00–5:00 · Lead: Yassin</p>
+            <span class="tag tag-story">IEA Net Zero 4-Pillar Roadmap</span>
+          </div>
+          <h2 class="scene-heading" id="h-scene-5">Four synchronized pillars—renewables, electrification, CCS, and CBAM—bend the 2035 trajectory</h2>
+        </div>
+
+        <p class="prose">
+          Staying within the <strong>170 GtCO₂</strong> remaining 1.5°C carbon budget (or 525 GtCO₂ for 1.7°C) requires cutting anthropogenic CO₂ by ~1.7 GtCO₂ every year (~4% annually). Under the IEA Net Zero Roadmap, OECD power grids must reach net-zero by <strong>2035</strong> (and global power by 2040), powered by solar and wind providing over 75% of new electricity additions alongside high-voltage transmission, industrial CCS, and carbon border tariffs.
+        </p>
+
+        <!-- Interactive 4-Pillar Selector -->
+        <div class="pillar-grid" role="group" aria-label="Select roadmap pillar">
+          <button type="button" class="pillar-card" id="pillar-btn-1" aria-pressed="true" onclick="selectPillar(1)">
+            <span class="kicker" style="margin: 0;">Pillar 01 · Supply</span>
+            <span class="chart-title" style="font-size: 1rem;">Renewables &amp; HVDC Grid</span>
+            <span class="chart-sub">&gt;12,000 GW wind/solar · 15,000 km HVDC</span>
+          </button>
+          <button type="button" class="pillar-card" id="pillar-btn-2" aria-pressed="false" onclick="selectPillar(2)">
+            <span class="kicker" style="margin: 0;">Pillar 02 · Demand</span>
+            <span class="chart-title" style="font-size: 1rem;">Coal Exit &amp; Electrification</span>
+            <span class="chart-sub">&gt;80% coal cut · 35% final electrification</span>
+          </button>
+          <button type="button" class="pillar-card" id="pillar-btn-3" aria-pressed="false" onclick="selectPillar(3)">
+            <span class="kicker" style="margin: 0;">Pillar 03 · Heavy Industry</span>
+            <span class="chart-title" style="font-size: 1rem;">Point-Source CCS</span>
+            <span class="chart-sub">500 Mt/yr by 2030 · 90% capture 2035</span>
+          </button>
+          <button type="button" class="pillar-card" id="pillar-btn-4" aria-pressed="false" onclick="selectPillar(4)">
+            <span class="kicker" style="margin: 0;">Pillar 04 · Policy &amp; Trade</span>
+            <span class="chart-title" style="font-size: 1rem;">CBAM Carbon Tariffs</span>
+            <span class="chart-sub">Steel/cement 2030 · All goods 2035</span>
+          </button>
+        </div>
+
+        <div class="split-layout">
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">2027 → 2030 → 2035 Milestone Matrix</h3>
+                <p class="chart-sub">Select a year to highlight global delivery gates</p>
+              </div>
+              <div class="btn-row" role="group" aria-label="Select milestone year">
+                <button type="button" class="btn-chip is-selected" data-year="all" onclick="selectMilestoneYear('all')">All Gates</button>
+                <button type="button" class="btn-chip" data-year="2027" onclick="selectMilestoneYear('2027')">2027</button>
+                <button type="button" class="btn-chip" data-year="2030" onclick="selectMilestoneYear('2030')">2030</button>
+                <button type="button" class="btn-chip" data-year="2035" onclick="selectMilestoneYear('2035')">2035</button>
+              </div>
+            </div>
+
+            <div id="pillar-detail-panel" class="methods-box" aria-live="polite">
+              <!-- Populated dynamically by selectPillar() and selectMilestoneYear() -->
+            </div>
+
+            <div class="stat-row" style="margin-top: var(--space-sm);">
+              <div class="stat">
+                <span class="stat-label">1.5°C Budget (50%)</span>
+                <span class="stat-number">170 GtCO₂</span>
+                <span class="stat-delta">~4 yrs at 2025 pace</span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">1.7°C Budget (50%)</span>
+                <span class="stat-number">525 GtCO₂</span>
+                <span class="stat-delta is-blue">~12 yrs at 2025 pace</span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">2.0°C Budget (50%)</span>
+                <span class="stat-number">1,055 GtCO₂</span>
+                <span class="stat-delta is-green">~25 yrs at 2025 pace</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">2020–2050 Global CO₂ Pathways vs. Carbon Budget</h3>
+                <p class="chart-sub">Unabated Baseline vs. 4-Pillar 2035 Net-Zero Trajectory (GtCO₂/yr)</p>
+              </div>
+            </div>
+            <div id="chart-roadmap-curve" class="chart-canvas" style="min-height: 360px;"></div>
+            <div class="readout-strip" id="roadmap-readout">
+              <span><strong>2035 Mandatory Target:</strong> Advanced economy grid intensity &lt;50 gCO₂/kWh · Global coal −80%+</span>
+            </div>
+            <p class="source">Source: IEA Net Zero by 2050 Roadmap; IPCC AR6 WGIII Ch. 6; Global Carbon Budget 2025.</p>
+          </div>
+        </div>
+
+        <div class="scene-footer-nav">
+          <button type="button" class="btn" onclick="jumpToScene(4)">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Back: Scene 04</span>
+          </button>
+          <button type="button" class="btn btn-primary" onclick="jumpToScene(1)">
+            <i data-lucide="rotate-ccw" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Return to Scene 01</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SOURCES FOOTER -->
+      <footer class="sources-footer">
+        <p class="kicker" style="margin: 0;">Methodology &amp; Data Attribution</p>
+        <p class="source" style="margin: 0; max-width: 85ch; line-height: 1.55;">
+          Prepared by Team 5 (Zeyad, Omar, and Yassin). Grounded in Global Carbon Budget 2025 (Friedlingstein et al., Tyndall Centre), IEA Global Energy Review 2025 &amp; Net Zero by 2050 Roadmap, IPCC AR6 Working Group III (Chapters 2 &amp; 6), EDGAR 2026 GHG Emissions of All World Countries, US EPA &amp; WRI Climate Watch sectoral inventories, and Kaya Identity Decomposition (Kaya 1990; Energy Institute 2024 Statistical Review).
+        </p>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    // =========================================================
+    // TOKEN READER & STATE
+    // =========================================================
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    const appState = {
+      activeScene: 1,
+      sectorMode: 'sankey',
+      selectedFuelSlice: 'coal',
+      fuelTrendFocus: 'coal',
+      regionalMetric: 'rates',
+      selectedRegion: 'China',
+      kaya: { pop: 7.82, gdp: 18.0, ei: 4.15, ci: 59.0 },
+      decouplingRegion: 'eu27',
+      cementLevers: { clinker: false, fuel: false, ccs: false },
+      gasView: 'share',
+      activePillar: 1,
+      milestoneYear: 'all',
+      timerRunning: false,
+      timerSeconds: 0,
+      timerInterval: null
+    };
+
+    // =========================================================
+    // 5-MINUTE PRESENTATION TIMER & SCENE NAVIGATION
+    // =========================================================
+    const SCENE_META = {
+      1: `Scene 1 of 5 · Dominant Sources & Sector Breakdown (Minute 0:00–1:00 · Zeyad)`,
+      2: `Scene 2 of 5 · Structural Shifts 1990–2025 (Minute 1:00–2:00 · Zeyad)`,
+      3: `Scene 3 of 5 · Drivers of Carbon Intensity (Minute 2:00–3:00 · Omar)`,
+      4: `Scene 4 of 5 · Hard-to-Abate & Non-CO₂ GHGs (Minute 3:00–4:00 · Omar)`,
+      5: `Scene 5 of 5 · Targeted 2035 Decarbonization Roadmap (Minute 4:00–5:00 · Yassin)`
+    };
+
+    function setActiveSceneTab(sceneNum) {
+      appState.activeScene = sceneNum;
+      for (let i = 1; i <= 5; i++) {
+        const tab = document.getElementById(`tab-scene-${i}`);
+        if (tab) {
+          tab.classList.toggle('is-active', i === sceneNum);
+        }
+      }
+      const summary = document.getElementById('active-scene-summary');
+      if (summary && SCENE_META[sceneNum]) {
+        summary.textContent = SCENE_META[sceneNum];
+      }
+    }
+
+    function jumpToScene(sceneNum) {
+      const target = document.getElementById(`scene-${sceneNum}`);
+      if (!target) return;
+      target.classList.add('is-visible');
+      setActiveSceneTab(sceneNum);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function formatClock(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timer-display');
+      if (display) {
+        display.textContent = `${formatClock(appState.timerSeconds)} / 05:00`;
+      }
+      const btnText = document.getElementById('timer-btn-text');
+      if (btnText) {
+        btnText.textContent = appState.timerRunning ? 'Pause Timer' : (appState.timerSeconds > 0 ? 'Resume Timer' : 'Start 5-Min Timer');
+      }
+    }
+
+    function togglePresentationTimer() {
+      if (appState.timerRunning) {
+        clearInterval(appState.timerInterval);
+        appState.timerRunning = false;
+      } else {
+        appState.timerRunning = true;
+        appState.timerInterval = setInterval(function () {
+          if (appState.timerSeconds < 300) {
+            appState.timerSeconds += 1;
+            updateTimerUI();
+          } else {
+            clearInterval(appState.timerInterval);
+            appState.timerRunning = false;
+            updateTimerUI();
+          }
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+
+    function resetPresentationTimer() {
+      if (appState.timerInterval) clearInterval(appState.timerInterval);
+      appState.timerRunning = false;
+      appState.timerSeconds = 0;
+      updateTimerUI();
+    }
+
+    // =========================================================
+    // SCENE 1: FUEL PIE & DIRECT VS REALLOCATED SECTOR SANKEY/BARS
+    // =========================================================
+    const FUEL_SLICES = [
+      { id: 'coal', label: 'Coal', gt: 15.2, pct: 36.3, color: '--data-1', note: '+0.8% in 2025 · 6% above 2013 peak' },
+      { id: 'oil', label: 'Oil', gt: 12.2, pct: 29.1, color: '--data-2', note: '+1.0% in 2025 · Aviation rebound offsetting EVs' },
+      { id: 'gas', label: 'Natural Gas', gt: 8.0, pct: 19.1, color: '--data-3', note: '+1.3% in 2025 · Fastest expanding fossil fuel' },
+      { id: 'eluc', label: 'Land-Use (E_LUC)', gt: 4.1, pct: 9.8, color: '--data-4', note: 'Declining ~0.73 GtCO₂/decade structurally' },
+      { id: 'cement', label: 'Cement & Process', gt: 2.4, pct: 5.7, color: '--data-context', note: '1.60 GtCO₂ direct cement calcination + flaring' }
+    ];
+
+    function renderFuelPie() {
+      const container = document.getElementById('chart-fuel-pie');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const width = Math.max(container.clientWidth || 380, 300);
+      const compact = width < 460;
+      const height = compact ? 375 : 285;
+      const radius = compact ? Math.min(width * 0.28, 92) : Math.min(width, height) * 0.36;
+      const cx = compact ? width * 0.5 : width * 0.36;
+      const cy = compact ? 105 : height / 2;
+
+      const svg = d3.select(container)
+        .append('svg')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .attr('width', '100%')
+        .attr('height', height)
+        .attr('role', 'img')
+        .attr('aria-label', 'Donut chart of 2025 CO2 emissions by source');
+
+      const g = svg.append('g')
+        .attr('transform', `translate(${cx}, ${cy})`);
+
+      const pie = d3.pie().value(d => d.gt).sort(null);
+      const arc = d3.arc().innerRadius(radius * 0.56).outerRadius(radius);
+      const arcActive = d3.arc().innerRadius(radius * 0.56).outerRadius(radius + 7);
+
+      const arcs = g.selectAll('.arc')
+        .data(pie(FUEL_SLICES))
+        .enter()
+        .append('g')
+        .style('cursor', 'pointer')
+        .on('click', function (event, d) {
+          appState.selectedFuelSlice = d.data.id;
+          renderFuelPie();
+          updateFuelReadout(d.data);
+        });
+
+      arcs.append('path')
+        .attr('d', d => d.data.id === appState.selectedFuelSlice ? arcActive(d) : arc(d))
+        .attr('fill', d => cssVar(d.data.color))
+        .attr('stroke', cssVar('--background'))
+        .attr('stroke-width', 2);
+
+      // Center total readout
+      g.append('text')
+        .attr('text-anchor', 'middle')
+        .attr('dy', '-0.1em')
+        .attr('class', 'figure-value')
+        .style('font-size', compact ? '17px' : '20px')
+        .style('fill', cssVar('--on-surface'))
+        .text('41.9 Gt');
+
+      g.append('text')
+        .attr('text-anchor', 'middle')
+        .attr('dy', '1.3em')
+        .attr('class', 'svg-label-muted')
+        .text('2025 CO₂ Total');
+
+      // Direct labels: right of donut on desktop, stacked below on narrow screens
+      const legendX = compact ? 14 : Math.min(cx + radius + 22, width - 205);
+      const legendY = compact ? 225 : height * 0.22;
+      const legendG = svg.append('g')
+        .attr('transform', `translate(${legendX}, ${legendY})`);
+
+      FUEL_SLICES.forEach((s, idx) => {
+        const y = idx * (compact ? 28 : 34);
+        const row = legendG.append('g')
+          .attr('transform', `translate(0, ${y})`)
+          .style('cursor', 'pointer')
+          .on('click', function () {
+            appState.selectedFuelSlice = s.id;
+            renderFuelPie();
+            updateFuelReadout(s);
+          });
+
+        row.append('rect')
+          .attr('x', 0).attr('y', -9).attr('width', 10).attr('height', 10)
+          .attr('fill', cssVar(s.color));
+
+        row.append('text')
+          .attr('x', 16).attr('y', 0)
+          .attr('class', 'svg-tick')
+          .style('font-weight', s.id === appState.selectedFuelSlice ? '700' : '400')
+          .style('fill', s.id === appState.selectedFuelSlice ? cssVar('--on-surface') : cssVar('--on-surface-variant'))
+          .text(`${s.label}: ${s.gt.toFixed(1)} Gt (${s.pct}%)`);
+      });
+    }
+
+    function updateFuelReadout(slice) {
+      const el = document.getElementById('fuel-readout');
+      if (!el || !slice) return;
+      el.innerHTML = `<span>Selected: <strong>${slice.label} (${slice.gt.toFixed(1)} GtCO₂ · ${slice.pct}%)</strong></span><span style="color: var(--tertiary);">${slice.note}</span>`;
+    }
+
+    const SECTOR_DATA = [
+      { id: 'power', name: 'Electricity & Heat', direct: 33.6, reallocated: 0.0, add: -33.6, color: '--data-1', note: 'Reallocated across Industry (+15.6pp), Buildings (+9.7pp), Transport (+0.7pp), & losses' },
+      { id: 'industry', name: 'Industry & Mfg.', direct: 18.4, reallocated: 34.0, add: 15.6, color: '--data-2', note: 'Surges to #1 end-user (34.0%) when grid electricity & heat are assigned' },
+      { id: 'afolu', name: 'Agriculture & AFOLU', direct: 22.0, reallocated: 22.0, add: 0.0, color: '--data-3', note: '12.3% direct agriculture (CH₄/N₂O) + 9.7% forestry/land clearing' },
+      { id: 'transport', name: 'Transportation', direct: 14.3, reallocated: 15.0, add: 0.7, color: '--data-context', note: '95% petroleum-powered; 12.7% road transport + aviation & maritime' },
+      { id: 'buildings', name: 'Buildings', direct: 6.3, reallocated: 16.0, add: 9.7, color: '--data-2', note: 'Direct heating 6.3% jumps to 16.0% with residential/commercial power' },
+      { id: 'other', name: 'Waste & Fugitive Ops', direct: 5.4, reallocated: 13.0, add: 7.6, color: '--data-context', note: 'Landfill CH₄, pipeline venting/flaring, and grid transmission losses' }
+    ];
+
+    function setSectorMode(mode) {
+      appState.sectorMode = mode;
+      const b1 = document.getElementById('btn-sector-sankey');
+      const b2 = document.getElementById('btn-sector-bars');
+      if (b1) b1.classList.toggle('is-selected', mode === 'sankey');
+      if (b2) b2.classList.toggle('is-selected', mode === 'bars');
+      renderSectorFlow();
+    }
+
+    function renderSectorFlow() {
+      const container = document.getElementById('chart-sector-flow');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const width = Math.max(container.clientWidth || 560, 320);
+      const height = 400;
+
+      const svg = d3.select(container)
+        .append('svg')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .attr('width', '100%')
+        .attr('height', height)
+        .attr('role', 'img')
+        .attr('aria-label', 'Direct versus reallocated greenhouse gas emissions by sector');
+
+      if (appState.sectorMode === 'bars') {
+        const margin = { top: 24, right: 64, bottom: 32, left: 150 };
+        const w = width - margin.left - margin.right;
+        const h = height - margin.top - margin.bottom;
+        const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+        const x = d3.scaleLinear().domain([0, 38]).range([0, w]);
+        const y = d3.scaleBand().domain(SECTOR_DATA.map(d => d.name)).range([0, h]).padding(0.28);
+
+        [0, 10, 20, 30].forEach(tick => {
+          g.append('line').attr('x1', x(tick)).attr('x2', x(tick)).attr('y1', 0).attr('y2', h).attr('class', 'svg-gridline');
+          g.append('text').attr('x', x(tick)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${tick}%`);
+        });
+        g.append('line').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', h).attr('class', 'svg-baseline');
+
+        SECTOR_DATA.forEach(d => {
+          const gy = y(d.name);
+          const bh = y.bandwidth() / 2 - 2;
+
+          g.append('text')
+            .attr('x', -10).attr('y', gy + y.bandwidth() / 2 + 4)
+            .attr('text-anchor', 'end')
+            .attr('class', 'svg-tick')
+            .style('fill', cssVar('--on-surface'))
+            .style('font-weight', '500')
+            .text(d.name);
+
+          // Direct bar
+          g.append('rect')
+            .attr('x', 0).attr('y', gy)
+            .attr('width', x(d.direct)).attr('height', bh)
+            .attr('fill', cssVar('--data-context'));
+          g.append('text')
+            .attr('x', x(d.direct) + 6).attr('y', gy + bh - 2)
+            .attr('class', 'svg-tick')
+            .text(`${d.direct.toFixed(1)}% direct`);
+
+          // Reallocated bar
+          g.append('rect')
+            .attr('x', 0).attr('y', gy + bh + 3)
+            .attr('width', x(d.reallocated)).attr('height', bh)
+            .attr('fill', d.reallocated > d.direct ? cssVar('--data-1') : cssVar('--data-2'));
+          g.append('text')
+            .attr('x', x(d.reallocated) + 6).attr('y', gy + bh * 2 + 1)
+            .attr('class', d.reallocated > d.direct ? 'svg-label-story' : 'svg-label-compare')
+            .text(d.reallocated > 0 ? `${d.reallocated.toFixed(1)}% realloc.` : 'Reallocated →');
+        });
+        return;
+      }
+
+      // Custom Sankey Flow: Left = Direct Sectors (100%), Right = End-Use Reallocated Sectors (100%)
+      const compactSankey = width < 480;
+      const padTop = 30;
+      const totalH = height - 56;
+      const leftX = compactSankey ? 114 : 148;
+      const rightX = compactSankey ? width - 122 : width - 165;
+      const barW = 14;
+      const scale = totalH / 100;
+
+      // Column headers
+      svg.append('text').attr('x', leftX).attr('y', 16).attr('text-anchor', compactSankey ? 'end' : 'start').attr('class', 'svg-label-muted').text(compactSankey ? 'DIRECT (100%)' : 'DIRECT ACCOUNTING (100%)');
+      svg.append('text').attr('x', rightX + barW).attr('y', 16).attr('text-anchor', 'end').attr('class', 'svg-label-story').text(compactSankey ? 'END-USE (100%)' : 'REALLOCATED END-USE (100%)');
+
+      const leftOrder = [
+        { id: 'power', name: compactSankey ? 'Power & Heat' : 'Electricity & Heat', val: 33.6, color: '--data-1' },
+        { id: 'industry', name: compactSankey ? 'Industry' : 'Industry (Direct)', val: 18.4, color: '--data-2' },
+        { id: 'buildings', name: compactSankey ? 'Buildings' : 'Buildings (Direct)', val: 6.3, color: '--data-2' },
+        { id: 'transport', name: 'Transport', val: 14.3, color: '--data-context' },
+        { id: 'afolu', name: 'AFOLU', val: 22.0, color: '--data-3' },
+        { id: 'other', name: compactSankey ? 'Waste/Fug.' : 'Waste & Fugitive', val: 5.4, color: '--data-context' }
+      ];
+
+      const rightOrder = [
+        { id: 'industry', name: compactSankey ? 'Industry' : 'Industry Total', val: 34.0, color: '--data-2' },
+        { id: 'buildings', name: compactSankey ? 'Buildings' : 'Buildings Total', val: 16.0, color: '--data-2' },
+        { id: 'transport', name: compactSankey ? 'Transport' : 'Transport Total', val: 15.0, color: '--data-context' },
+        { id: 'afolu', name: 'AFOLU', val: 22.0, color: '--data-3' },
+        { id: 'other', name: compactSankey ? 'Waste/Loss' : 'Waste, Fugitive & Losses', val: 13.0, color: '--data-context' }
+      ];
+
+      let ly = padTop;
+      const leftPos = {};
+      leftOrder.forEach(d => {
+        const h = d.val * scale;
+        leftPos[d.id] = { y: ly, h: h, used: 0 };
+        svg.append('rect').attr('x', leftX).attr('y', ly).attr('width', barW).attr('height', Math.max(h - 2, 2)).attr('fill', cssVar(d.color));
+        svg.append('text').attr('x', leftX - 8).attr('y', ly + h / 2 + 4).attr('text-anchor', 'end')
+          .attr('class', d.id === 'power' ? 'svg-label-story' : 'svg-tick')
+          .text(`${d.name} (${d.val}%)`);
+        ly += h;
+      });
+
+      let ry = padTop;
+      const rightPos = {};
+      rightOrder.forEach(d => {
+        const h = d.val * scale;
+        rightPos[d.id] = { y: ry, h: h, used: 0 };
+        svg.append('rect').attr('x', rightX).attr('y', ry).attr('width', barW).attr('height', Math.max(h - 2, 2)).attr('fill', cssVar(d.color));
+        svg.append('text').attr('x', rightX + barW + 8).attr('y', ry + h / 2 + 4).attr('text-anchor', 'start')
+          .attr('class', d.id === 'industry' || d.id === 'buildings' ? 'svg-label-compare' : 'svg-tick')
+          .text(`${d.name} (${d.val}%)`);
+        ry += h;
+      });
+
+      const flows = [
+        { from: 'power', to: 'industry', val: 15.6, color: '--data-1', label: 'Power → Industry (+15.6pp)' },
+        { from: 'power', to: 'buildings', val: 9.7, color: '--data-1', label: 'Power → Buildings (+9.7pp)' },
+        { from: 'power', to: 'transport', val: 0.7, color: '--data-1', label: 'Power → EVs & Rail (+0.7pp)' },
+        { from: 'power', to: 'other', val: 7.6, color: '--data-1', label: 'Power → Refinery/Grid Losses (+7.6pp)' },
+        { from: 'industry', to: 'industry', val: 18.4, color: '--data-2', label: 'Industry Direct (18.4%)' },
+        { from: 'buildings', to: 'buildings', val: 6.3, color: '--data-2', label: 'Buildings Direct (6.3%)' },
+        { from: 'transport', to: 'transport', val: 14.3, color: '--data-context', label: 'Transport Direct (14.3%)' },
+        { from: 'afolu', to: 'afolu', val: 22.0, color: '--data-3', label: 'AFOLU (22.0%)' },
+        { from: 'other', to: 'other', val: 5.4, color: '--data-context', label: 'Waste & Fugitive (5.4%)' }
+      ];
+
+      flows.forEach(f => {
+        const lp = leftPos[f.from];
+        const rp = rightPos[f.to];
+        const fh = f.val * scale;
+        const y0 = lp.y + lp.used;
+        const y1 = rp.y + rp.used;
+        lp.used += fh;
+        rp.used += fh;
+
+        const x0 = leftX + barW;
+        const x1 = rightX;
+        const mx = (x0 + x1) / 2;
+        const path = `M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1} L${x1},${y1 + fh} C${mx},${y1 + fh} ${mx},${y0 + fh} ${x0},${y0 + fh} Z`;
+
+        svg.append('path')
+          .attr('d', path)
+          .attr('fill', cssVar(f.color))
+          .attr('fill-opacity', f.from === 'power' ? 0.38 : 0.18)
+          .style('cursor', 'pointer')
+          .on('click', function () {
+            const readout = document.getElementById('sector-readout');
+            if (readout) {
+              readout.innerHTML = `<span>Flow: <strong>${f.label}</strong></span><span style="color: var(--tertiary);">Click "Direct vs. Reallocated Bars" for exact delta comparison</span>`;
+            }
+          });
+      });
+    }
+
+    // =========================================================
+    // SCENE 2: STRUCTURAL SHIFTS 1990-2025 & REGIONAL DIVERGENCE
+    // =========================================================
+    const TRAJECTORY_SERIES = [
+      {
+        id: 'coal', name: 'Coal',
+        pts: [{ yr: 1990, v: 9.0 }, { yr: 2000, v: 9.4 }, { yr: 2010, v: 13.8 }, { yr: 2013, v: 14.3 }, { yr: 2020, v: 14.1 }, { yr: 2025, v: 15.2 }],
+        summary: 'Coal: 9.0 Gt (1990) → 13.8 Gt (2010) → 15.2 Gt (2025)',
+        delta: 'Plateauing +0.8%/yr · 6% above 2013 peak'
+      },
+      {
+        id: 'oil', name: 'Oil',
+        pts: [{ yr: 1990, v: 8.7 }, { yr: 2000, v: 9.9 }, { yr: 2010, v: 11.1 }, { yr: 2013, v: 11.4 }, { yr: 2020, v: 10.6 }, { yr: 2025, v: 12.2 }],
+        summary: 'Oil: 8.7 Gt (1990) → 11.1 Gt (2010) → 12.2 Gt (2025)',
+        delta: '+1.0% in 2025 · Aviation rebound (+6.8%)'
+      },
+      {
+        id: 'gas', name: 'Natural Gas',
+        pts: [{ yr: 1990, v: 4.0 }, { yr: 2000, v: 4.9 }, { yr: 2010, v: 6.4 }, { yr: 2013, v: 6.6 }, { yr: 2020, v: 7.4 }, { yr: 2025, v: 8.0 }],
+        summary: 'Natural Gas: 4.0 Gt (1990) → 6.4 Gt (2010) → 8.0 Gt (2025)',
+        delta: 'Doubled since 1990 · +1.3%/yr fastest fossil growth'
+      },
+      {
+        id: 'eluc', name: 'Land-Use (E_LUC)',
+        pts: [{ yr: 1990, v: 5.5 }, { yr: 2000, v: 5.2 }, { yr: 2010, v: 4.8 }, { yr: 2013, v: 4.7 }, { yr: 2020, v: 4.3 }, { yr: 2025, v: 4.1 }],
+        summary: 'Land-Use Change: 5.5 Gt (1990) → 4.8 Gt (2010) → 4.1 Gt (2025)',
+        delta: 'Structural decline −0.73 GtCO₂/decade (p < 0.001)'
+      },
+      {
+        id: 'eu27', name: 'EU27 Fossil',
+        pts: [{ yr: 1990, v: 3.8 }, { yr: 2000, v: 3.5 }, { yr: 2010, v: 3.1 }, { yr: 2013, v: 2.9 }, { yr: 2020, v: 2.5 }, { yr: 2025, v: 2.4 }],
+        summary: 'EU27 Fossil Total: 3.8 Gt (1990) → 3.1 Gt (2010) → 2.4 Gt (2025)',
+        delta: 'Sustained absolute decline: −35.6% below 1990'
+      }
+    ];
+
+    function setFuelTrajectoryFocus(id) {
+      appState.fuelTrendFocus = id;
+      document.querySelectorAll('[data-fuel-focus]').forEach(btn => {
+        btn.classList.toggle('is-selected', btn.dataset.fuelFocus === id);
+      });
+      renderShiftsLine();
+    }
+
+    function renderShiftsLine() {
+      const container = document.getElementById('chart-shifts-line');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const width = Math.max(container.clientWidth || 480, 300);
+      const height = 330;
+      const margin = { top: 20, right: 112, bottom: 32, left: 42 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container)
+        .append('svg')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .attr('width', '100%')
+        .attr('height', height);
+
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+      const x = d3.scaleLinear().domain([1990, 2025]).range([0, w]);
+      const y = d3.scaleLinear().domain([0, 17]).range([h, 0]);
+
+      [0, 5, 10, 15].forEach(t => {
+        g.append('line').attr('x1', 0).attr('x2', w).attr('y1', y(t)).attr('y2', y(t))
+          .attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+        g.append('text').attr('x', -8).attr('y', y(t) + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').text(`${t}`);
+      });
+
+      [1990, 2000, 2010, 2020, 2025].forEach(yr => {
+        g.append('text').attr('x', x(yr)).attr('y', h + 20).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(yr);
+      });
+
+      const lineGen = d3.line().x(d => x(d.yr)).y(d => y(d.v));
+
+      // Draw context lines first, then story line on top
+      const ordered = TRAJECTORY_SERIES.slice().sort((a, b) => (a.id === appState.fuelTrendFocus ? 1 : -1));
+      ordered.forEach(s => {
+        const isStory = s.id === appState.fuelTrendFocus;
+        const strokeColor = isStory ? (s.id === 'eluc' || s.id === 'eu27' ? cssVar('--data-2') : cssVar('--data-1')) : cssVar('--data-context');
+        g.append('path')
+          .datum(s.pts)
+          .attr('d', lineGen)
+          .attr('fill', 'none')
+          .attr('stroke', strokeColor)
+          .attr('stroke-width', isStory ? 3 : 1.4)
+          .attr('stroke-linejoin', 'round');
+
+        const last = s.pts[s.pts.length - 1];
+        if (isStory) {
+          g.append('circle').attr('cx', x(last.yr)).attr('cy', y(last.v)).attr('r', 4.5).attr('fill', strokeColor);
+          g.append('text')
+            .attr('x', x(last.yr) + 8).attr('y', y(last.v) + 4)
+            .attr('class', s.id === 'eluc' || s.id === 'eu27' ? 'svg-label-compare' : 'svg-label-story')
+            .text(`${s.name} (${last.v})`);
+        } else {
+          g.append('text')
+            .attr('x', x(last.yr) + 8).attr('y', y(last.v) + 4)
+            .attr('class', 'svg-label-muted')
+            .text(`${s.name}`);
+        }
+      });
+
+      const focal = TRAJECTORY_SERIES.find(s => s.id === appState.fuelTrendFocus);
+      const readout = document.getElementById('shifts-readout');
+      if (readout && focal) {
+        readout.innerHTML = `<span><strong>${focal.summary}</strong></span><span style="color: var(--tertiary);">${focal.delta}</span>`;
+      }
+    }
+
+    const REGIONAL_BARS = [
+      { region: 'China', share: 31.8, avg10: 2.5, proj25: 0.4 },
+      { region: 'United States', share: 12.9, avg10: -1.2, proj25: 1.9 },
+      { region: 'India', share: 8.2, avg10: 3.6, proj25: 1.4 },
+      { region: 'EU27', share: 6.3, avg10: -2.5, proj25: 0.4 },
+      { region: 'Japan', share: 2.5, avg10: -1.8, proj25: -2.2 }
+    ];
+
+    function setRegionalMetric(mode) {
+      appState.regionalMetric = mode;
+      const b1 = document.getElementById('btn-reg-rates');
+      const b2 = document.getElementById('btn-reg-share');
+      if (b1) b1.classList.toggle('is-selected', mode === 'rates');
+      if (b2) b2.classList.toggle('is-selected', mode === 'share');
+      renderRegionalChart();
+    }
+
+    function highlightRegionRow(regionName) {
+      appState.selectedRegion = regionName;
+      document.querySelectorAll('#regional-table-body tr').forEach(tr => {
+        tr.classList.toggle('is-highlighted', tr.textContent.includes(regionName));
+      });
+    }
+
+    function renderRegionalChart() {
+      const container = document.getElementById('chart-regional-div');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const width = Math.max(container.clientWidth || 480, 300);
+      const height = 330;
+      const margin = { top: 20, right: 48, bottom: 32, left: 108 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container)
+        .append('svg')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .attr('width', '100%')
+        .attr('height', height);
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const y = d3.scaleBand().domain(REGIONAL_BARS.map(d => d.region)).range([0, h]).padding(0.28);
+
+      if (appState.regionalMetric === 'share') {
+        const x = d3.scaleLinear().domain([0, 36]).range([0, w]);
+        [0, 10, 20, 30].forEach(t => {
+          g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', h).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+          g.append('text').attr('x', x(t)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${t}%`);
+        });
+        REGIONAL_BARS.forEach(d => {
+          g.append('text').attr('x', -8).attr('y', y(d.region) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(d.region);
+          g.append('rect').attr('x', 0).attr('y', y(d.region)).attr('width', x(d.share)).attr('height', y.bandwidth())
+            .attr('fill', d.region === 'China' ? cssVar('--data-1') : cssVar('--data-2'));
+          g.append('text').attr('x', x(d.share) + 6).attr('y', y(d.region) + y.bandwidth() / 2 + 4)
+            .attr('class', d.region === 'China' ? 'svg-label-story' : 'svg-label-compare')
+            .text(`${d.share}%`);
+        });
+        return;
+      }
+
+      // Rates: 10-yr avg vs 2025 projection
+      const x = d3.scaleLinear().domain([-3.5, 4.5]).range([0, w]);
+      [-2, 0, 2, 4].forEach(t => {
+        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', h).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+        g.append('text').attr('x', x(t)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${t > 0 ? '+' : ''}${t}%`);
+      });
+
+      REGIONAL_BARS.forEach(d => {
+        const gy = y(d.region);
+        const bh = y.bandwidth() / 2 - 2;
+        g.append('text').attr('x', -8).attr('y', gy + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(d.region);
+
+        // 10-yr avg (context gray)
+        const x10 = d.avg10 >= 0 ? x(0) : x(d.avg10);
+        const w10 = Math.abs(x(d.avg10) - x(0));
+        g.append('rect').attr('x', x10).attr('y', gy).attr('width', w10).attr('height', bh).attr('fill', cssVar('--data-context'));
+        g.append('text').attr('x', d.avg10 >= 0 ? x(d.avg10) + 4 : x(d.avg10) - 4).attr('y', gy + bh - 2)
+          .attr('text-anchor', d.avg10 >= 0 ? 'start' : 'end').attr('class', 'svg-tick')
+          .text(`${d.avg10 > 0 ? '+' : ''}${d.avg10}% (10y)`);
+
+        // 2025 proj (story orange / compare blue)
+        const x25 = d.proj25 >= 0 ? x(0) : x(d.proj25);
+        const w25 = Math.abs(x(d.proj25) - x(0));
+        const col = d.proj25 >= 0 ? cssVar('--data-1') : cssVar('--data-2');
+        g.append('rect').attr('x', x25).attr('y', gy + bh + 3).attr('width', Math.max(w25, 3)).attr('height', bh).attr('fill', col);
+        g.append('text').attr('x', d.proj25 >= 0 ? x(d.proj25) + 4 : x(d.proj25) - 4).attr('y', gy + bh * 2 + 2)
+          .attr('text-anchor', d.proj25 >= 0 ? 'start' : 'end')
+          .attr('class', d.proj25 >= 0 ? 'svg-label-story' : 'svg-label-compare')
+          .text(`${d.proj25 > 0 ? '+' : ''}${d.proj25}% (2025)`);
+      });
+    }
+
+    // =========================================================
+    // SCENE 3: KAYA SIMULATOR, DECOUPLING, CAPITAL STOCK AGE
+    // =========================================================
+    const KAYA_PRESETS = {
+      baseline: { pop: 7.82, gdp: 18.0, ei: 4.15, ci: 59.0 },
+      growth2035: { pop: 8.85, gdp: 24.5, ei: 3.70, ci: 55.0 },
+      eu27: { pop: 7.82, gdp: 18.0, ei: 2.40, ci: 42.0 },
+      nze2035: { pop: 8.85, gdp: 24.5, ei: 2.35, ci: 22.0 }
+    };
+
+    function applyKayaPreset(presetId) {
+      const p = KAYA_PRESETS[presetId];
+      if (!p) return;
+      appState.kaya = { ...p };
+      document.querySelectorAll('[data-kaya-preset]').forEach(b => b.classList.toggle('is-selected', b.dataset.kayaPreset === presetId));
+      ['pop', 'gdp', 'ei', 'ci'].forEach(k => {
+        const sl = document.getElementById(`kaya-${k}-slider`);
+        const nm = document.getElementById(`kaya-${k}-num`);
+        if (sl) sl.value = p[k];
+        if (nm) nm.value = p[k];
+      });
+      updateKayaCalculations();
+    }
+
+    function syncKayaFromSlider(key, val) {
+      const num = parseFloat(val);
+      if (isNaN(num)) return;
+      appState.kaya[key] = num;
+      const el = document.getElementById(`kaya-${key}-num`);
+      if (el) el.value = num;
+      clearPresetHighlights();
+      updateKayaCalculations();
+    }
+
+    function syncKayaFromNumber(key, val) {
+      const num = parseFloat(val);
+      if (isNaN(num)) return;
+      appState.kaya[key] = num;
+      const el = document.getElementById(`kaya-${key}-slider`);
+      if (el) el.value = num;
+      clearPresetHighlights();
+      updateKayaCalculations();
+    }
+
+    function clearPresetHighlights() {
+      document.querySelectorAll('[data-kaya-preset]').forEach(b => b.classList.remove('is-selected'));
+    }
+
+    function updateKayaCalculations() {
+      const { pop, gdp, ei, ci } = appState.kaya;
+      // Pop (B) * GDP ($k/person) = Trillion $; * EI (MJ/$) = EJ; * CI (gCO2/MJ) / 1000 = GtCO2
+      const energyEJ = pop * gdp * ei;
+      const co2Gt = (energyEJ * ci) / 1000;
+      const ciGdp = (ei * ci) / 1000; // kgCO2 / $
+
+      const eqA = document.getElementById('eq-a');
+      const eqB = document.getElementById('eq-b');
+      const eqC = document.getElementById('eq-c');
+      const eqD = document.getElementById('eq-d');
+      const eqT = document.getElementById('eq-total');
+      const sub = document.getElementById('kaya-sub');
+
+      if (eqA) eqA.textContent = `${pop.toFixed(2)}B`;
+      if (eqB) eqB.textContent = `$${gdp.toFixed(1)}k`;
+      if (eqC) eqC.textContent = `${ei.toFixed(2)} MJ/$`;
+      if (eqD) eqD.textContent = `${ci.toFixed(1)} g/MJ`;
+      if (eqT) eqT.textContent = `${co2Gt.toFixed(1)} Gt`;
+      if (sub) sub.textContent = `Total Energy En = A × B × C: ${Math.round(energyEJ)} EJ · CI_GDP = C × D: ${ciGdp.toFixed(3)} kgCO₂/$`;
+
+      renderKayaBars(co2Gt);
+    }
+
+    function renderKayaBars(currentTotal) {
+      const container = document.getElementById('chart-kaya-bars');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const base = KAYA_PRESETS.baseline;
+      const baseTotal = (base.pop * base.gdp * base.ei * base.ci) / 1000;
+
+      const factors = [
+        { name: 'Population (A)', pct: ((appState.kaya.pop / base.pop) - 1) * 100, color: '--data-context' },
+        { name: 'GDP / Capita (B)', pct: ((appState.kaya.gdp / base.gdp) - 1) * 100, color: '--data-context' },
+        { name: 'Energy Intensity (C)', pct: ((appState.kaya.ei / base.ei) - 1) * 100, color: '--data-2' },
+        { name: 'Carbon Intensity (D)', pct: ((appState.kaya.ci / base.ci) - 1) * 100, color: '--data-1' },
+        { name: 'Net CO₂ Change', pct: ((currentTotal / baseTotal) - 1) * 100, color: currentTotal > baseTotal ? '--data-1' : '--data-3' }
+      ];
+
+      const width = Math.max(container.clientWidth || 480, 300);
+      const height = 265;
+      const margin = { top: 18, right: 64, bottom: 28, left: 145 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height);
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const x = d3.scaleLinear().domain([-80, 80]).range([0, w]);
+      const y = d3.scaleBand().domain(factors.map(f => f.name)).range([0, h]).padding(0.28);
+
+      [-60, -30, 0, 30, 60].forEach(t => {
+        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', h).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+        g.append('text').attr('x', x(t)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${t > 0 ? '+' : ''}${t}%`);
+      });
+
+      factors.forEach(f => {
+        const clamped = Math.max(-78, Math.min(78, f.pct));
+        const bx = clamped >= 0 ? x(0) : x(clamped);
+        const bw = Math.abs(x(clamped) - x(0));
+        g.append('text').attr('x', -8).attr('y', y(f.name) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(f.name);
+        g.append('rect').attr('x', bx).attr('y', y(f.name)).attr('width', Math.max(bw, 2)).attr('height', y.bandwidth()).attr('fill', cssVar(f.color));
+        g.append('text')
+          .attr('x', clamped >= 0 ? x(clamped) + 6 : x(clamped) - 6)
+          .attr('y', y(f.name) + y.bandwidth() / 2 + 4)
+          .attr('text-anchor', clamped >= 0 ? 'start' : 'end')
+          .attr('class', 'svg-tick')
+          .style('fill', cssVar('--on-surface'))
+          .text(`${f.pct >= 0 ? '+' : ''}${f.pct.toFixed(1)}%`);
+      });
+    }
+
+    const DECOUPLING_DATA = {
+      eu27: {
+        label: 'EU27 — Absolute Decoupling',
+        note: 'EU27 — Absolute Decoupling: Real GDP +68% while fossil CO₂ fell −35.6% (3.8 → 2.4 GtCO₂)',
+        gdp: [{ y: 1990, v: 100 }, { y: 2000, v: 124 }, { y: 2010, v: 141 }, { y: 2020, v: 151 }, { y: 2025, v: 168 }],
+        co2: [{ y: 1990, v: 100 }, { y: 2000, v: 92 }, { y: 2010, v: 82 }, { y: 2020, v: 66 }, { y: 2025, v: 64 }]
+      },
+      usa: {
+        label: 'USA — Post-2007 Absolute Decoupling',
+        note: 'USA — Absolute Decoupling: Real GDP +118% since 1990 while CO₂ declined −1.2%/yr over 2015–2024',
+        gdp: [{ y: 1990, v: 100 }, { y: 2000, v: 139 }, { y: 2010, v: 164 }, { y: 2020, v: 194 }, { y: 2025, v: 218 }],
+        co2: [{ y: 1990, v: 100 }, { y: 2000, v: 117 }, { y: 2010, v: 110 }, { y: 2020, v: 91 }, { y: 2025, v: 95 }]
+      },
+      china: {
+        label: 'China — Relative Decoupling & Growth Slowdown',
+        note: 'China — Relative Decoupling: GDP expanded dramatically while CO₂ growth slowed from +7.5%/yr to +0.4% proj. 2025',
+        gdp: [{ y: 1990, v: 100 }, { y: 2000, v: 268 }, { y: 2010, v: 710 }, { y: 2020, v: 1320 }, { y: 2025, v: 1680 }],
+        co2: [{ y: 1990, v: 100 }, { y: 2000, v: 148 }, { y: 2010, v: 360 }, { y: 2020, v: 465 }, { y: 2025, v: 498 }]
+      },
+      india: {
+        label: 'India — Coupled Growth Phase',
+        note: 'India — Coupled Growth: Strong GDP expansion drove +3.6%/yr CO₂ (2015–2024), moderated to +1.4% in 2025',
+        gdp: [{ y: 1990, v: 100 }, { y: 2000, v: 170 }, { y: 2010, v: 345 }, { y: 2020, v: 560 }, { y: 2025, v: 760 }],
+        co2: [{ y: 1990, v: 100 }, { y: 2000, v: 165 }, { y: 2010, v: 285 }, { y: 2020, v: 410 }, { y: 2025, v: 495 }]
+      }
+    };
+
+    function setDecouplingRegion(regionId) {
+      appState.decouplingRegion = regionId;
+      document.querySelectorAll('[data-decouple]').forEach(b => b.classList.toggle('is-selected', b.dataset.decouple === regionId));
+      renderDecouplingChart();
+    }
+
+    function renderDecouplingChart() {
+      const container = document.getElementById('chart-decoupling');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const dset = DECOUPLING_DATA[appState.decouplingRegion];
+      const maxVal = Math.max(d3.max(dset.gdp, d => d.v), d3.max(dset.co2, d => d.v)) * 1.12;
+
+      const width = Math.max(container.clientWidth || 440, 300);
+      const height = 295;
+      const margin = { top: 20, right: 86, bottom: 28, left: 48 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height);
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const x = d3.scaleLinear().domain([1990, 2025]).range([0, w]);
+      const y = d3.scaleLinear().domain([0, maxVal]).range([h, 0]);
+
+      const ticks = y.ticks(4);
+      ticks.forEach(t => {
+        g.append('line').attr('x1', 0).attr('x2', w).attr('y1', y(t)).attr('y2', y(t)).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+        g.append('text').attr('x', -8).attr('y', y(t) + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').text(t);
+      });
+      [1990, 2000, 2010, 2020, 2025].forEach(yr => {
+        g.append('text').attr('x', x(yr)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(yr);
+      });
+
+      const lineGen = d3.line().x(d => x(d.y)).y(d => y(d.v));
+      g.append('path').datum(dset.gdp).attr('d', lineGen).attr('fill', 'none').attr('stroke', cssVar('--data-2')).attr('stroke-width', 2.4);
+      g.append('path').datum(dset.co2).attr('d', lineGen).attr('fill', 'none').attr('stroke', cssVar('--data-1')).attr('stroke-width', 3);
+
+      const lg = dset.gdp[dset.gdp.length - 1];
+      const lc = dset.co2[dset.co2.length - 1];
+      g.append('circle').attr('cx', x(lc.y)).attr('cy', y(lc.v)).attr('r', 4.5).attr('fill', cssVar('--data-1'));
+      g.append('text').attr('x', x(lg.y) + 8).attr('y', y(lg.v) + 4).attr('class', 'svg-label-compare').text(`GDP (${lg.v})`);
+      g.append('text').attr('x', x(lc.y) + 8).attr('y', y(lc.v) + 4).attr('class', 'svg-label-story').text(`CO₂ (${lc.v})`);
+
+      const readout = document.getElementById('decoupling-readout');
+      if (readout) readout.innerHTML = `<span><strong>${dset.note}</strong></span>`;
+    }
+
+    function renderCapitalAgeChart() {
+      const container = document.getElementById('chart-capital-age');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const data = [
+        { region: 'Emerging Asia Coal', age: 13, color: '--data-1', note: 'Young fleet (~13 yrs) · decades left' },
+        { region: 'Middle East Gas/Power', age: 17, color: '--data-context', note: 'Expanding LNG & industrial base' },
+        { region: 'United States Thermal', age: 34, color: '--data-2', note: 'Aging coal retiring under gas & solar' },
+        { region: 'EU27 Thermal Fleet', age: 38, color: '--data-2', note: 'Oldest stock · phased down via ETS' }
+      ];
+
+      const width = Math.max(container.clientWidth || 440, 300);
+      const height = 240;
+      const margin = { top: 18, right: 140, bottom: 28, left: 145 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height);
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const x = d3.scaleLinear().domain([0, 45]).range([0, w]);
+      const y = d3.scaleBand().domain(data.map(d => d.region)).range([0, h]).padding(0.32);
+
+      [0, 15, 30, 45].forEach(t => {
+        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', h).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+        g.append('text').attr('x', x(t)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${t} yrs`);
+      });
+
+      data.forEach(d => {
+        g.append('text').attr('x', -8).attr('y', y(d.region) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(d.region);
+        g.append('rect').attr('x', 0).attr('y', y(d.region)).attr('width', x(d.age)).attr('height', y.bandwidth()).attr('fill', cssVar(d.color));
+        g.append('text').attr('x', x(d.age) + 6).attr('y', y(d.region) + y.bandwidth() / 2 + 4)
+          .attr('class', d.color === '--data-1' ? 'svg-label-story' : 'svg-tick')
+          .text(`~${d.age} yrs`);
+      });
+    }
+
+    // =========================================================
+    // SCENE 4: LIMESTONE CALCINATION & NON-CO2 SUPER-POLLUTANTS
+    // =========================================================
+    function toggleCementLever(lever) {
+      appState.cementLevers[lever] = !appState.cementLevers[lever];
+      const btn = document.getElementById(`lever-${lever}`);
+      if (btn) btn.setAttribute('aria-pressed', String(appState.cementLevers[lever]));
+      renderCalcinationDiagram();
+    }
+
+    function renderCalcinationDiagram() {
+      const container = document.getElementById('chart-calcination-svg');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const { clinker, fuel, ccs } = appState.cementLevers;
+      let processCO2 = clinker ? 0.39 : 0.52;
+      let kilnFuelCO2 = fuel ? 0.08 : 0.36;
+      let total = processCO2 + kilnFuelCO2;
+      let captured = 0;
+      if (ccs) {
+        captured = total * 0.9;
+        total = total * 0.1;
+      }
+      const pctCut = Math.round((1 - total / 0.88) * 100);
+
+      const width = Math.max(container.clientWidth || 440, 300);
+      const compactCalc = width < 440;
+      const height = 220;
+
+      const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height)
+        .attr('role', 'img').attr('aria-label', 'Limestone calcination chemical reaction diagram');
+
+      // Reaction Equation Box
+      svg.append('rect').attr('x', 4).attr('y', 8).attr('width', width - 8).attr('height', 72)
+        .attr('fill', cssVar('--background')).attr('stroke', cssVar('--outline-variant'));
+
+      svg.append('text').attr('x', 14).attr('y', 30).attr('class', 'svg-label-muted').text('IPCC TIER 1 CALCINATION REACTION (PROCESS CARBON)');
+      svg.append('text').attr('x', 14).attr('y', 60).attr('class', 'figure-value').style('font-size', compactCalc ? '13px' : '17px').style('fill', cssVar('--on-surface'))
+        .text('CaCO₃ (Limestone) + Δ → CaO (Clinker) + CO₂ ↑');
+
+      // Emission stack bars
+      const barStart = compactCalc ? 128 : 155;
+      const barY = 104;
+      const barMaxW = Math.max(width - barStart - 16, 100);
+      const xScale = d3.scaleLinear().domain([0, 0.95]).range([0, barMaxW]);
+
+      // Baseline reference track
+      svg.append('text').attr('x', 4).attr('y', barY + 14).attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(compactCalc ? 'Unabated (0.88)' : 'Unabated (0.88 tCO₂/t)');
+      svg.append('rect').attr('x', barStart).attr('y', barY).attr('width', xScale(0.52)).attr('height', 18).attr('fill', cssVar('--data-context'));
+      svg.append('rect').attr('x', barStart + xScale(0.52)).attr('y', barY).attr('width', xScale(0.36)).attr('height', 18).attr('fill', cssVar('--outline-variant'));
+
+      // Active abated bars
+      const activeY = 144;
+      svg.append('text').attr('x', 4).attr('y', activeY + 16).attr('class', 'svg-label-story').text(`Current (${total.toFixed(2)})`);
+
+      const shownProcess = ccs ? processCO2 * 0.1 : processCO2;
+      const shownFuel = ccs ? kilnFuelCO2 * 0.1 : kilnFuelCO2;
+
+      svg.append('rect').attr('x', barStart).attr('y', activeY).attr('width', Math.max(xScale(shownProcess), 2)).attr('height', 22).attr('fill', cssVar('--data-1'));
+      svg.append('rect').attr('x', barStart + xScale(shownProcess)).attr('y', activeY).attr('width', Math.max(xScale(shownFuel), 2)).attr('height', 22).attr('fill', cssVar('--data-2'));
+
+      if (ccs) {
+        svg.append('rect').attr('x', barStart + xScale(shownProcess + shownFuel)).attr('y', activeY)
+          .attr('width', xScale(captured)).attr('height', 22)
+          .attr('fill', 'none').attr('stroke', cssVar('--data-3')).attr('stroke-dasharray', '3 3');
+        svg.append('text').attr('x', barStart + xScale(shownProcess + shownFuel) + 8).attr('y', activeY + 15)
+          .attr('class', 'svg-label-green').text(`Stored: ${captured.toFixed(2)} tCO₂`);
+      }
+
+      svg.append('text').attr('x', barStart).attr('y', 196).attr('class', 'svg-label-story').text('■ Calcination CO₂');
+      svg.append('text').attr('x', Math.min(barStart + 145, width - 95)).attr('y', 196).attr('class', 'svg-label-compare').text('■ Kiln Fuel CO₂');
+
+      const readout = document.getElementById('cement-readout');
+      if (readout) {
+        readout.innerHTML = `<span>Net Cement Intensity: <strong>${total.toFixed(2)} tCO₂ / t clinker</strong></span><span style="color: var(--positive);">−${pctCut}% vs unabated (0.88 tCO₂)</span>`;
+      }
+    }
+
+    function setGasView(view) {
+      appState.gasView = view;
+      const b1 = document.getElementById('btn-gas-share');
+      const b2 = document.getElementById('btn-gas-gwp');
+      if (b1) b1.classList.toggle('is-selected', view === 'share');
+      if (b2) b2.classList.toggle('is-selected', view === 'gwp');
+      renderNonCo2Chart();
+    }
+
+    function renderNonCo2Chart() {
+      const container = document.getElementById('chart-nonco2');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const gases = [
+        { name: 'CO₂ (Fossil & Land)', share: 73.4, gwp: 1, labelGwp: '1× (Baseline)', color: '--data-context' },
+        { name: 'Methane (CH₄)', share: 18.0, gwp: 30, labelGwp: '28–30× CO₂', color: '--data-1' },
+        { name: 'Nitrous Oxide (N₂O)', share: 5.3, gwp: 273, labelGwp: '273× CO₂', color: '--data-2' },
+        { name: 'Fluorinated Gases', share: 3.3, gwp: 12000, labelGwp: '1,000–25,200× CO₂', color: '--data-3' }
+      ];
+
+      const width = Math.max(container.clientWidth || 460, 300);
+      const height = 285;
+      const margin = { top: 20, right: 135, bottom: 28, left: 150 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height);
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const y = d3.scaleBand().domain(gases.map(d => d.name)).range([0, h]).padding(0.32);
+
+      if (appState.gasView === 'share') {
+        const x = d3.scaleLinear().domain([0, 80]).range([0, w]);
+        [0, 20, 40, 60, 80].forEach(t => {
+          g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', h).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+          g.append('text').attr('x', x(t)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${t}%`);
+        });
+        gases.forEach(d => {
+          g.append('text').attr('x', -8).attr('y', y(d.name) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(d.name);
+          g.append('rect').attr('x', 0).attr('y', y(d.name)).attr('width', x(d.share)).attr('height', y.bandwidth()).attr('fill', cssVar(d.color));
+          g.append('text').attr('x', x(d.share) + 6).attr('y', y(d.name) + y.bandwidth() / 2 + 4)
+            .attr('class', d.color === '--data-1' ? 'svg-label-story' : 'svg-tick')
+            .text(`${d.share}% of GHGs`);
+        });
+      } else {
+        // Log scale for GWP100
+        const x = d3.scaleLog().domain([1, 26000]).range([12, w]);
+        [1, 10, 100, 1000, 10000].forEach(t => {
+          g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', h).attr('class', t === 1 ? 'svg-baseline' : 'svg-gridline');
+          g.append('text').attr('x', x(t)).attr('y', h + 18).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(`${t.toLocaleString()}×`);
+        });
+        gases.forEach(d => {
+          g.append('text').attr('x', -8).attr('y', y(d.name) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').style('fill', cssVar('--on-surface')).text(d.name);
+          g.append('rect').attr('x', 0).attr('y', y(d.name)).attr('width', x(d.gwp)).attr('height', y.bandwidth()).attr('fill', cssVar(d.color));
+          g.append('text').attr('x', x(d.gwp) + 6).attr('y', y(d.name) + y.bandwidth() / 2 + 4)
+            .attr('class', d.color === '--data-1' ? 'svg-label-story' : 'svg-tick')
+            .text(d.labelGwp);
+        });
+      }
+    }
+
+    // =========================================================
+    // SCENE 5: 4-PILLAR 2035 DECARBONIZATION ROADMAP
+    // =========================================================
+    const PILLARS = {
+      1: {
+        title: 'Pillar 1: Renewable Generation Expansion & HVDC Grid Infrastructure',
+        drivers: 'Renewable portfolio standards, competitive auctions, capacity market reforms',
+        gates: {
+          '2027': 'Achieve 50% global electricity share from renewables; deploy 200 GW / 800 GWh of utility battery storage.',
+          '2030': 'Triple global installed renewable capacity (>11,000 GW vs 2023); build 15,000 km of >40 GW HVDC transmission lines.',
+          '2035': 'Exceed >80% zero-carbon electricity globally and >12,000 GW wind & solar; integrate dynamic EV smart-grid demand.'
+        }
+      },
+      2: {
+        title: 'Pillar 2: Coal Phase-Out & Economy-Wide Electrification',
+        drivers: 'Just Energy Transition Partnerships (JETPs), carbon price floors, heat pump & EV mandates',
+        gates: {
+          '2027': 'Enact total global moratorium on new unabated coal plant approvals and long-lead fossil extraction projects.',
+          '2030': 'Phase out all unabated coal power across OECD economies (−68% to −76% vs 2022); double efficiency gains (4%/yr).',
+          '2035': 'Cut global coal power >80% vs 2024; reach 35% electrification of final energy, 100% ZEV sales, and <50 gCO₂/kWh OECD grids.'
+        }
+      },
+      3: {
+        title: 'Pillar 3: Industrial & Power Carbon Capture and Storage (CCS)',
+        drivers: 'Tax credits (US 45Q), Carbon Contracts for Difference (CCfDs), green H₂ DRI-EAF steel standards',
+        gates: {
+          '2027': 'Commercialize 50 Mt/yr carbon capture capacity on young industrial and power facilities.',
+          '2030': 'Scale global power and heavy-industry CCS capacity to 500 Mt/yr.',
+          '2035': 'Mandate 90% minimum CCS capture rates on remaining fossil assets and cement clinker kilns.'
+        }
+      },
+      4: {
+        title: 'Pillar 4: Carbon Border Adjustment Mechanism (CBAM) & Trade Policy',
+        drivers: 'Multilateral UNFCCC trade frameworks, import carbon-intensity accounting',
+        gates: {
+          '2027': 'Complete transitional embedded-emissions reporting phase under cross-border adjustment rules.',
+          '2030': 'Apply full carbon tariffs on imported steel, cement, electricity, and fertilizers to stop carbon leakage.',
+          '2035': 'Expand CBAM border tariff coverage to all imported manufactured end-use goods globally.'
+        }
+      }
+    };
+
+    function selectPillar(num) {
+      appState.activePillar = num;
+      for (let i = 1; i <= 4; i++) {
+        const b = document.getElementById(`pillar-btn-${i}`);
+        if (b) b.setAttribute('aria-pressed', String(i === num));
+      }
+      renderPillarDetails();
+      renderRoadmapCurve();
+    }
+
+    function selectMilestoneYear(yr) {
+      appState.milestoneYear = yr;
+      document.querySelectorAll('[data-year]').forEach(b => b.classList.toggle('is-selected', b.dataset.year === yr));
+      renderPillarDetails();
+      renderRoadmapCurve();
+    }
+
+    function renderPillarDetails() {
+      const panel = document.getElementById('pillar-detail-panel');
+      if (!panel) return;
+      const p = PILLARS[appState.activePillar];
+      const years = appState.milestoneYear === 'all' ? ['2027', '2030', '2035'] : [appState.milestoneYear];
+
+      const listHtml = years.map(yr => `
+        <div style="margin-top: var(--space-sm); padding-top: var(--space-xs); border-top: var(--hairline);">
+          <span class="figure-value" style="color: var(--tertiary); font-weight: 600;">${yr} TARGET:</span>
+          <span>${p.gates[yr]}</span>
+        </div>
+      `).join('');
+
+      panel.innerHTML = `
+        <div style="font-family: var(--font-headline); font-weight: 700;">${p.title}</div>
+        <div class="chart-sub" style="margin-top: 2px;">Policy &amp; Economic Drivers: ${p.drivers}</div>
+        ${listHtml}
+      `;
+    }
+
+    function renderRoadmapCurve() {
+      const container = document.getElementById('chart-roadmap-curve');
+      if (!container || typeof d3 === 'undefined') return;
+      container.innerHTML = '';
+
+      const baseline = [
+        { yr: 2020, v: 36.2 }, { yr: 2025, v: 41.9 }, { yr: 2030, v: 43.0 }, { yr: 2035, v: 43.5 }, { yr: 2040, v: 43.0 }, { yr: 2050, v: 41.5 }
+      ];
+      const nze = [
+        { yr: 2020, v: 36.2 }, { yr: 2025, v: 41.9 }, { yr: 2027, v: 36.8 }, { yr: 2030, v: 26.5 }, { yr: 2035, v: 15.8 }, { yr: 2040, v: 8.5 }, { yr: 2050, v: 0.0 }
+      ];
+      const wellBelow2C = [
+        { yr: 2020, v: 36.2 }, { yr: 2025, v: 41.9 }, { yr: 2030, v: 33.5 }, { yr: 2035, v: 24.5 }, { yr: 2040, v: 17.5 }, { yr: 2050, v: 9.0 }
+      ];
+
+      const width = Math.max(container.clientWidth || 500, 300);
+      const height = 350;
+      const margin = { top: 24, right: 120, bottom: 32, left: 46 };
+      const w = width - margin.left - margin.right;
+      const h = height - margin.top - margin.bottom;
+
+      const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%').attr('height', height);
+      const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const x = d3.scaleLinear().domain([2020, 2050]).range([0, w]);
+      const y = d3.scaleLinear().domain([0, 48]).range([h, 0]);
+
+      [0, 10, 20, 30, 40].forEach(t => {
+        g.append('line').attr('x1', 0).attr('x2', w).attr('y1', y(t)).attr('y2', y(t)).attr('class', t === 0 ? 'svg-baseline' : 'svg-gridline');
+        g.append('text').attr('x', -8).attr('y', y(t) + 4).attr('text-anchor', 'end').attr('class', 'svg-tick').text(t);
+      });
+      [2020, 2027, 2030, 2035, 2040, 2050].forEach(yr => {
+        g.append('text').attr('x', x(yr)).attr('y', h + 20).attr('text-anchor', 'middle').attr('class', 'svg-tick').text(yr);
+      });
+
+      // Highlight selected milestone vertical marker
+      const focusYears = appState.milestoneYear === 'all' ? [2027, 2030, 2035] : [parseInt(appState.milestoneYear, 10)];
+      focusYears.forEach(yr => {
+        g.append('line').attr('x1', x(yr)).attr('x2', x(yr)).attr('y1', 0).attr('y2', h)
+          .attr('stroke', cssVar('--on-surface')).attr('stroke-width', appState.milestoneYear === 'all' ? 0.8 : 1.5).attr('stroke-dasharray', '4 3');
+      });
+
+      const lineGen = d3.line().x(d => x(d.yr)).y(d => y(d.v));
+      g.append('path').datum(baseline).attr('d', lineGen).attr('fill', 'none').attr('stroke', cssVar('--data-context')).attr('stroke-width', 1.6);
+      g.append('path').datum(wellBelow2C).attr('d', lineGen).attr('fill', 'none').attr('stroke', cssVar('--data-2')).attr('stroke-width', 2);
+      g.append('path').datum(nze).attr('d', lineGen).attr('fill', 'none').attr('stroke', cssVar('--data-1')).attr('stroke-width', 3);
+
+      // Direct labels at 2050
+      g.append('text').attr('x', x(2050) + 8).attr('y', y(41.5) + 4).attr('class', 'svg-label-muted').text('Current Path (~42 Gt)');
+      g.append('text').attr('x', x(2050) + 8).attr('y', y(9.0) + 4).attr('class', 'svg-label-compare').text('2°C Path (~9 Gt)');
+      g.append('circle').attr('cx', x(2050)).attr('cy', y(0)).attr('r', 4.5).attr('fill', cssVar('--data-1'));
+      g.append('text').attr('x', x(2050) + 8).attr('y', y(0) + 4).attr('class', 'svg-label-story').text('1.5°C Net Zero (0 Gt)');
+
+      // Annotate milestone points on NZE line
+      nze.filter(d => focusYears.includes(d.yr)).forEach(d => {
+        g.append('circle').attr('cx', x(d.yr)).attr('cy', y(d.v)).attr('r', 5).attr('fill', cssVar('--data-1')).attr('stroke', cssVar('--background')).attr('stroke-width', 1.5);
+        g.append('text').attr('x', x(d.yr)).attr('y', y(d.v) - 10).attr('text-anchor', 'middle').attr('class', 'svg-label-story').text(`${d.v} Gt`);
+      });
+    }
+
+    // =========================================================
+    // INIT, SCROLL OBSERVER & RESPONSIVE REDRAW
+    // =========================================================
+    function renderAllCharts() {
+      renderFuelPie();
+      renderSectorFlow();
+      renderShiftsLine();
+      renderRegionalChart();
+      updateKayaCalculations();
+      renderDecouplingChart();
+      renderCapitalAgeChart();
+      renderCalcinationDiagram();
+      renderNonCo2Chart();
+      renderPillarDetails();
+      renderRoadmapCurve();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      renderAllCharts();
+      updateTimerUI();
+
+      // One-time scene reveal + active scene tab sync
+      if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+
+        const navObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const num = parseInt(entry.target.dataset.scene, 10);
+              if (num) setActiveSceneTab(num);
+            }
+          });
+        }, { threshold: 0.35 });
+
+        document.querySelectorAll('.scene').forEach(function (sec) {
+          revealObserver.observe(sec);
+          navObserver.observe(sec);
+        });
+      } else {
+        document.querySelectorAll('.scene').forEach(function (sec) {
+          sec.classList.add('is-visible');
+        });
+      }
+
+      let resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderAllCharts, 180);
+      });
+    });
+  </script>
+</body>
+</html>
