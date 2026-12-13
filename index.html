@@ -113,6 +113,20 @@
     }
     header { position: static !important; }
 
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.09;
+      background-image: url("assets/zeyad-watermark.png");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: clamp(220px, 42vw, 460px) auto;
+      mix-blend-mode: multiply;
+    }
+
     .page-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
