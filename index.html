@@ -247,6 +247,29 @@
       gap: var(--space-sm);
     }
 
+    .linkedin-card {
+      display: inline-flex;
+      align-items: center;
+      border: var(--hairline);
+      padding: 0.4rem 0.65rem;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .linkedin-card:hover {
+      border-color: var(--on-surface);
+      background: var(--surface-container);
+    }
+
+    .linkedin-card:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
     .tag {
       display: inline-flex;
       align-items: center;
@@ -896,11 +919,17 @@
         <div class="team-credits">
           <span class="tag">GLOBAL CARBON BUDGET 2025</span>
           <span class="tag">IPCC AR6 · IEA NZE</span>
+          <a
+            class="linkedin-card"
+            href="https://www.linkedin.com/in/zeyad-abdelfattah-aastmt-student-9727b4370/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Connect on LinkedIn</a>
         </div>
       </div>
 
       <p class="kicker">The Global Carbon Budget Emissions Data TGCBED Framwork</p>
-      <h1 class="display-title">Where Global Emissions Come From—and How They Bend by 2035</h1>
+      <h1 class="display-title">Where Global Emissions Come From and How They Might Change by 2035</h1>
       <p class="deck">
         Fossil CO₂ reached a record 37.8 GtCO₂ in 2024 and edged higher in 2025, leaving roughly four years of current emissions inside the 1.5°C carbon budget. Tracing the budget across five scenes reveals which fuels, regions, industrial reactions, and policy levers actually drive the curve.
       </p>
